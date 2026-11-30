@@ -111,6 +111,26 @@ class LendingApi {
       ((await _request('GET', 'categories'))['categories'] as List)
           .cast<Json>();
 
+  Future<List<Json>> orders() async =>
+      ((await _request('GET', 'orders'))['orders'] as List).cast<Json>();
+
+  Future<int> submitOrder(List<Json> items) async {
+    final result = await _request('POST', 'orders', body: {'items': items});
+    return (result['order'] as Json)['id'] as int;
+  }
+
+  Future<void> setOrderStatus(int id, String status) async {
+    await _request('PATCH', 'orders/$id/status', body: {'status': status});
+  }
+
+  Future<void> setPaymentStatus(int id, bool paid) async {
+    await _request(
+      'PATCH',
+      'orders/$id/payment-status',
+      body: {'payment_status': paid ? 'paid' : 'unpaid'},
+    );
+  }
+
   Future<void> addBook(Json book) async {
     await _request('POST', 'books', body: book);
   }

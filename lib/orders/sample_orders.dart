@@ -1,4 +1,5 @@
 enum OrderStatus {
+  pending('بانتظار التحضير'),
   preparing('قيد التحضير'),
   shipped('تم الإرسال'),
   received('مستلمة');
@@ -50,6 +51,10 @@ abstract interface class OrdersSource {
   Future<BorrowingOrder?> fetchOrder(int orderId);
 }
 
+abstract interface class ManagedOrdersSource implements OrdersSource {
+  Future<void> updateOrder(int id, {OrderStatus? status, bool? paid});
+}
+
 class SampleOrdersSource implements OrdersSource {
   const SampleOrdersSource();
 
@@ -62,7 +67,7 @@ class SampleOrdersSource implements OrdersSource {
 }
 
 // The demo stores orders for the current app session.
-class DemoOrderStore implements OrdersSource {
+class DemoOrderStore implements ManagedOrdersSource {
   final _orders = Map<int, BorrowingOrder>.of(_sampleOrders);
   int _nextId = _sampleOrders.keys.reduce((a, b) => a > b ? a : b) + 1;
 
@@ -91,6 +96,7 @@ class DemoOrderStore implements OrdersSource {
     return id;
   }
 
+  @override
   Future<void> updateOrder(int id, {OrderStatus? status, bool? paid}) async {
     final order = _orders[id];
     if (order == null) throw StateError('Order not found');

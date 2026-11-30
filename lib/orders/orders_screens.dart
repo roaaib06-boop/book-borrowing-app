@@ -160,9 +160,7 @@ class _OrdersPageState<T> extends State<_OrdersPage<T>> {
                       if (!context.mounted || id == null) return;
                       _reload();
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('تم إنشاء الطلب رقم $id تجريبيًا'),
-                        ),
+                        SnackBar(content: Text('تم إنشاء الطلب رقم $id')),
                       );
                     },
                     icon: const Icon(Icons.add),
@@ -196,7 +194,7 @@ class _OrdersPageState<T> extends State<_OrdersPage<T>> {
 class OwnerOrdersScreen extends StatelessWidget {
   const OwnerOrdersScreen({super.key, required this.store});
 
-  final DemoOrderStore store;
+  final ManagedOrdersSource store;
 
   @override
   Widget build(BuildContext context) => _OrdersPage<Map<int, BorrowingOrder>>(
@@ -231,7 +229,7 @@ class _OwnerOrderDetails extends StatelessWidget {
   const _OwnerOrderDetails({required this.id, required this.store});
 
   final int id;
-  final DemoOrderStore store;
+  final ManagedOrdersSource store;
 
   @override
   Widget build(BuildContext context) => _OrdersPage<BorrowingOrder?>(
@@ -240,6 +238,7 @@ class _OwnerOrderDetails extends StatelessWidget {
     content: (order, reload) {
       if (order == null) return const Center(child: Text('الطلب غير موجود.'));
       final next = switch (order.status) {
+        OrderStatus.pending => OrderStatus.preparing,
         OrderStatus.preparing => OrderStatus.shipped,
         OrderStatus.shipped => OrderStatus.received,
         OrderStatus.received => null,

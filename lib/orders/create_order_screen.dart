@@ -9,7 +9,17 @@ class CreateOrderScreen extends StatefulWidget {
     super.key,
     required this.submit,
     required this.catalog,
-  });
+  }) : collectDelivery = true;
+
+  CreateOrderScreen.connected({
+    super.key,
+    required this.catalog,
+    required Future<int> Function(List<BorrowedBook>) submitBooks,
+  }) : collectDelivery = false,
+       submit = ((books, _, _) => submitBooks(books));
+
+  final bool collectDelivery;
+
   final List<OrderBookOption> catalog;
   final Future<int> Function(List<BorrowedBook>, String, String) submit;
 
@@ -45,6 +55,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   String _dateLabel(DateTime date) => date.toIso8601String().split('T').first;
 
   Future<void> _send() async {
+    final submit = widget.submit;
     if (_sending) return;
     final valid = _form.currentState!.validate();
     final hasDates =
@@ -64,7 +75,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             catalogId: entry.key.id,
           ),
       ];
-      final id = await widget.submit(books, _location.text.trim(), _payment!);
+      final id = await submit(books, _location.text.trim(), _payment ?? '');
       if (mounted) Navigator.pop(context, id);
     } catch (_) {
       if (!mounted) return;
@@ -117,40 +128,49 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       ),
                     ),
                 ],
-                TextFormField(
-                  controller: _location,
-                  enabled: !_sending,
-                  decoration: const InputDecoration(
-                    labelText: 'الموقع أو عنوان التسليم',
-                  ),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'أدخل موقع التسليم'
-                      : null,
-                ),
-                DropdownButtonFormField<String>(
-                  decoration: const InputDecoration(
-                    labelText: 'طريقة الدفع (تجريبية)',
-                  ),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'cash',
-                      child: Text('عند الاستلام'),
+                if (!widget.collectDelivery)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      'الخادم الحالي يحفظ الكتب ومواعيدها. عنوان التسليم وطريقة الدفع قيد التجهيز.',
                     ),
-                  ],
-                  onChanged: _sending ? null : (value) => _payment = value,
-                  validator: (value) =>
-                      value == null ? 'اختر طريقة الدفع' : null,
-                ),
-                if (_error != null)
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                  )
+                else ...[
+                  TextFormField(
+                    controller: _location,
+                    enabled: !_sending,
+                    decoration: const InputDecoration(
+                      labelText: 'الموقع أو عنوان التسليم',
                     ),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'أدخل موقع التسليم'
+                        : null,
                   ),
+                  DropdownButtonFormField<String>(
+                    decoration: const InputDecoration(
+                      labelText: 'طريقة الدفع (تجريبية)',
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'cash',
+                        child: Text('عند الاستلام'),
+                      ),
+                    ],
+                    onChanged: _sending ? null : (value) => _payment = value,
+                    validator: (value) =>
+                        value == null ? 'اختر طريقة الدفع' : null,
+                  ),
+                  if (_error != null)
+                    Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                ],
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: _sending ? null : _send,
+                  onPressed: _sending || widget.catalog.isEmpty ? null : _send,
                   child: Text(_sending ? 'جارٍ الإرسال…' : 'إرسال الطلب'),
                 ),
               ],

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'lending_api.dart';
+import 'orders/create_order_screen.dart';
+import 'orders/connected_orders_source.dart';
+import 'orders/orders_screens.dart';
 
 class ConnectedLibrary extends StatefulWidget {
   const ConnectedLibrary({super.key, required this.api});
@@ -267,7 +270,47 @@ class _LiveCatalogState extends State<_LiveCatalog> {
             icon: const Icon(Icons.add),
             label: const Text('إضافة كتاب'),
           )
-        : null,
+        : FloatingActionButton.extended(
+            onPressed: () async {
+              final id = await Navigator.of(context).push<int>(
+                MaterialPageRoute<int>(
+                  builder: (_) => _LiveOrderDraft(api: widget.api),
+                ),
+              );
+              if (context.mounted && id != null) {
+                _refresh();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('تم إنشاء الطلب رقم $id')),
+                );
+              }
+            },
+            icon: const Icon(Icons.add),
+            label: const Text('طلب جديد'),
+          ),
+    bottomNavigationBar: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: OutlinedButton.icon(
+          onPressed: () async {
+            final store = ConnectedOrdersSource(widget.api);
+            await Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => widget.api.isOwner
+                    ? OwnerOrdersScreen(store: store)
+                    : MyOrdersScreen(
+                        source: store,
+                        createOrderPage: (_) =>
+                            _LiveOrderDraft(api: widget.api),
+                      ),
+              ),
+            );
+            if (mounted) _refresh();
+          },
+          icon: const Icon(Icons.receipt_long),
+          label: Text(widget.api.isOwner ? 'إدارة الطلبات' : 'طلباتي'),
+        ),
+      ),
+    ),
     body: Column(
       children: [
         Padding(
@@ -546,24 +589,80 @@ class _LiveAddBookState extends State<_LiveAddBook> {
   );
 }
 
+class _LiveOrderDraft extends StatefulWidget {
+  const _LiveOrderDraft({required this.api});
+
+  final LendingApi api;
+
+  @override
+  State<_LiveOrderDraft> createState() => _LiveOrderDraftState();
+}
+
+class _LiveOrderDraftState extends State<_LiveOrderDraft> {
+  late Future<List<Json>> _books;
+
+  Future<List<Json>> _loadBooks() => widget.api.books('', byCategory: false);
+
+  @override
+  void initState() {
+    super.initState();
+    _books = _loadBooks();
+  }
+
+  @override
+  Widget build(BuildContext context) => _Load<List<Json>>(
+    future: _books,
+    retry: () => setState(() => _books = _loadBooks()),
+    pendingPageTitle: 'طلب استعارة جديد',
+    show: (books) => CreateOrderScreen.connected(
+      submitBooks: ConnectedOrdersSource(widget.api).submit,
+      catalog: [
+        for (final book in books)
+          if ((book['quantity'] as int) > 0)
+            (id: book['id'] as int, title: book['title'] as String),
+      ],
+    ),
+  );
+}
+
 class _Load<T> extends StatelessWidget {
-  const _Load({required this.future, required this.retry, required this.show});
+  const _Load({
+    required this.future,
+    required this.retry,
+    required this.show,
+    this.pendingPageTitle,
+  });
   final Future<T> future;
   final VoidCallback retry;
   final Widget Function(T) show;
+  final String? pendingPageTitle;
+
+  Widget _pending(Widget child) {
+    final title = pendingPageTitle;
+    if (title == null) return child;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: child,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<T>(
     future: future,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
-        return const Center(child: CircularProgressIndicator());
+        return _pending(const Center(child: CircularProgressIndicator()));
       }
       if (snapshot.hasError) {
-        return Center(
-          child: TextButton(
-            onPressed: retry,
-            child: Text('${_errorText(snapshot.error!)} إعادة المحاولة'),
+        return _pending(
+          Center(
+            child: TextButton(
+              onPressed: retry,
+              child: Text('${_errorText(snapshot.error!)} إعادة المحاولة'),
+            ),
           ),
         );
       }
