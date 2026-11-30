@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'catalog_api.dart';
 import 'orders/create_order_screen.dart';
 
 class LibraryHome extends StatefulWidget {
@@ -336,6 +337,20 @@ class _Catalog extends StatelessWidget {
       appBar: AppBar(
         title: const Text('الكتب المتوفرة'),
         actions: [
+          if (const String.fromEnvironment('BOOK_LENDING_API_URL').isNotEmpty)
+            IconButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => _ServerCatalog(
+                    baseUrl: Uri.parse(
+                      const String.fromEnvironment('BOOK_LENDING_API_URL'),
+                    ),
+                  ),
+                ),
+              ),
+              tooltip: 'الكتب من الخادم',
+              icon: const Icon(Icons.cloud_download_outlined),
+            ),
           IconButton(
             onPressed: logout,
             tooltip: 'تسجيل الخروج',
@@ -497,6 +512,65 @@ class _AddBookScreenState extends State<_AddBookScreen> {
             ),
           ),
         ),
+      ),
+    ),
+  );
+}
+
+class _ServerCatalog extends StatefulWidget {
+  const _ServerCatalog({required this.baseUrl});
+
+  final Uri baseUrl;
+
+  @override
+  State<_ServerCatalog> createState() => _ServerCatalogState();
+}
+
+class _ServerCatalogState extends State<_ServerCatalog> {
+  late Future<List<CatalogBook>> _books;
+
+  @override
+  void initState() {
+    super.initState();
+    _books = fetchAvailableBooks(widget.baseUrl);
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      appBar: AppBar(title: const Text('الكتب من الخادم')),
+      body: FutureBuilder<List<CatalogBook>>(
+        future: _books,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(
+                onPressed: () => setState(() {
+                  _books = fetchAvailableBooks(widget.baseUrl);
+                }),
+                child: const Text('تعذّر الاتصال بالخادم. إعادة المحاولة'),
+              ),
+            );
+          }
+          return _BookBrowser(
+            books: [
+              for (final book in snapshot.requireData)
+                _Book(
+                  book.title,
+                  book.category,
+                  book.author,
+                  book.quantity,
+                  book.price,
+                  book.description,
+                ),
+            ],
+            availableOnly: true,
+          );
+        },
       ),
     ),
   );

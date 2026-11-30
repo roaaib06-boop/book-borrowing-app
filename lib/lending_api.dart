@@ -1,0 +1,124 @@
+import 'dart:convert';
+import 'dart:io';
+
+typedef Json = Map<String, dynamic>;
+
+class LendingApi {
+  LendingApi(this.baseUrl) {
+    final local = const {
+      '127.0.0.1',
+      'localhost',
+      '10.0.2.2',
+    }.contains(baseUrl.host);
+    if (baseUrl.scheme != 'https' && !(baseUrl.scheme == 'http' && local)) {
+      throw ArgumentError('Expected HTTPS or a local development server');
+    }
+  }
+
+  final Uri baseUrl;
+  String? _token;
+  bool isOwner = false;
+
+  Future<Json> _request(
+    String method,
+    String path, {
+    Json? body,
+    Map<String, String>? query,
+  }) async {
+    final endpoint = baseUrl
+        .resolve('/api/$path')
+        .replace(queryParameters: query);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    try {
+      final request = await client.openUrl(method, endpoint);
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      if (_token case final token?) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      }
+      if (body != null) {
+        request.headers.contentType = ContentType.json;
+        request.write(jsonEncode(body));
+      }
+      final response = await request.close().timeout(
+        const Duration(seconds: 10),
+      );
+      final content = await utf8.decoder
+          .bind(response)
+          .join()
+          .timeout(const Duration(seconds: 10));
+      final data = jsonDecode(content) as Json;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw ApiFailure(response.statusCode, data['message'] as String?);
+      }
+      return data;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<void> register(String name, String phone, String password) async {
+    await _request(
+      'POST',
+      'auth/register',
+      body: {
+        'name': name,
+        'phone': phone,
+        'password': password,
+        'role': 'borrower',
+      },
+    );
+  }
+
+  Future<void> requestCode(String phone) async {
+    await _request('POST', 'auth/request-otp', body: {'phone': phone});
+  }
+
+  Future<void> verifyCode(String phone, String code) async {
+    final data = await _request(
+      'POST',
+      'auth/verify-otp',
+      body: {'phone': phone, 'code': code},
+    );
+    isOwner = (data['user'] as Json)['role'] == 'owner';
+    _token = data['token'] as String;
+  }
+
+  Future<void> logout() async {
+    try {
+      await _request('POST', 'auth/logout');
+    } on ApiFailure catch (error) {
+      if (error.status != 401) rethrow;
+    }
+    _token = null;
+    isOwner = false;
+  }
+
+  Future<List<Json>> books(String search, {required bool byCategory}) async {
+    final data = await _request(
+      'GET',
+      'books',
+      query: search.isEmpty
+          ? null
+          : {(byCategory ? 'category' : 'search'): search},
+    );
+    return (data['books'] as List).cast<Json>();
+  }
+
+  Future<Json> book(int id) async =>
+      (await _request('GET', 'books/$id'))['book'] as Json;
+
+  Future<List<Json>> categories() async =>
+      ((await _request('GET', 'categories'))['categories'] as List)
+          .cast<Json>();
+
+  Future<void> addBook(Json book) async {
+    await _request('POST', 'books', body: book);
+  }
+}
+
+class ApiFailure implements Exception {
+  const ApiFailure(this.status, this.message);
+
+  final int status;
+  final String? message;
+}
