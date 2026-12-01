@@ -114,8 +114,20 @@ class LendingApi {
   Future<List<Json>> orders() async =>
       ((await _request('GET', 'orders'))['orders'] as List).cast<Json>();
 
-  Future<int> submitOrder(List<Json> items) async {
-    final result = await _request('POST', 'orders', body: {'items': items});
+  Future<int> submitOrder(
+    List<Json> items,
+    String address,
+    String payment,
+  ) async {
+    final result = await _request(
+      'POST',
+      'orders',
+      body: {
+        'items': items,
+        'delivery_address': address,
+        'payment_info': payment,
+      },
+    );
     return (result['order'] as Json)['id'] as int;
   }
 

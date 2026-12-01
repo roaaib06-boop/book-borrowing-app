@@ -296,9 +296,13 @@ class _LiveCatalogState extends State<_LiveCatalog> {
             await Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
                 builder: (_) => widget.api.isOwner
-                    ? OwnerOrdersScreen(store: store)
+                    ? OwnerOrdersScreen(
+                        store: store,
+                        borrowerConfirmsReceipt: true,
+                      )
                     : MyOrdersScreen(
                         source: store,
+                        confirmReceipt: store.confirmReceipt,
                         createOrderPage: (_) =>
                             _LiveOrderDraft(api: widget.api),
                       ),
@@ -614,8 +618,8 @@ class _LiveOrderDraftState extends State<_LiveOrderDraft> {
     future: _books,
     retry: () => setState(() => _books = _loadBooks()),
     pendingPageTitle: 'طلب استعارة جديد',
-    show: (books) => CreateOrderScreen.connected(
-      submitBooks: ConnectedOrdersSource(widget.api).submit,
+    show: (books) => CreateOrderScreen(
+      submit: ConnectedOrdersSource(widget.api).submit,
       catalog: [
         for (final book in books)
           if ((book['quantity'] as int) > 0)

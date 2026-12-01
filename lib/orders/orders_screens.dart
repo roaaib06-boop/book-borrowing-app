@@ -192,7 +192,13 @@ class _OrdersPageState<T> extends State<_OrdersPage<T>> {
 }
 
 class OwnerOrdersScreen extends StatelessWidget {
-  const OwnerOrdersScreen({super.key, required this.store});
+  const OwnerOrdersScreen({
+    super.key,
+    required this.store,
+    this.borrowerConfirmsReceipt = false,
+  });
+
+  final bool borrowerConfirmsReceipt;
 
   final ManagedOrdersSource store;
 
@@ -213,8 +219,11 @@ class OwnerOrdersScreen extends StatelessWidget {
                   onTap: () async {
                     await Navigator.of(context).push<void>(
                       MaterialPageRoute<void>(
-                        builder: (_) =>
-                            _OwnerOrderDetails(id: entry.key, store: store),
+                        builder: (_) => _OwnerOrderDetails(
+                          id: entry.key,
+                          store: store,
+                          borrowerConfirmsReceipt: borrowerConfirmsReceipt,
+                        ),
                       ),
                     );
                     if (context.mounted) reload();
@@ -226,7 +235,13 @@ class OwnerOrdersScreen extends StatelessWidget {
 }
 
 class _OwnerOrderDetails extends StatelessWidget {
-  const _OwnerOrderDetails({required this.id, required this.store});
+  const _OwnerOrderDetails({
+    required this.id,
+    required this.store,
+    required this.borrowerConfirmsReceipt,
+  });
+
+  final bool borrowerConfirmsReceipt;
 
   final int id;
   final ManagedOrdersSource store;
@@ -240,7 +255,8 @@ class _OwnerOrderDetails extends StatelessWidget {
       final next = switch (order.status) {
         OrderStatus.pending => OrderStatus.preparing,
         OrderStatus.preparing => OrderStatus.shipped,
-        OrderStatus.shipped => OrderStatus.received,
+        OrderStatus.shipped =>
+          borrowerConfirmsReceipt ? null : OrderStatus.received,
         OrderStatus.received => null,
       };
       return ListView(

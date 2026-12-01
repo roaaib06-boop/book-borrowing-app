@@ -14,14 +14,24 @@ class ConnectedOrdersSource implements ManagedOrdersSource {
   Future<BorrowingOrder?> fetchOrder(int orderId) async =>
       (await fetchOrders())[orderId];
 
-  Future<int> submit(List<BorrowedBook> books) => api.submitOrder([
-    for (final book in books)
-      {
-        'book_id': book.catalogId ?? (throw StateError('Missing catalog ID')),
-        'quantity': 1,
-        'return_date': book.returnDate,
-      },
-  ]);
+  Future<int> submit(
+    List<BorrowedBook> books,
+    String address,
+    String payment,
+  ) => api.submitOrder(
+    [
+      for (final book in books)
+        {
+          'book_id': book.catalogId ?? (throw StateError('Missing catalog ID')),
+          'quantity': 1,
+          'return_date': book.returnDate,
+        },
+    ],
+    address,
+    payment,
+  );
+
+  Future<void> confirmReceipt(int id) => api.setOrderStatus(id, 'received');
 
   @override
   Future<void> updateOrder(int id, {OrderStatus? status, bool? paid}) async {
@@ -54,5 +64,7 @@ class ConnectedOrdersSource implements ManagedOrdersSource {
         ),
     ],
     paid: order['payment_status'] == 'paid',
+    location: order['delivery_address'] as String?,
+    paymentMethod: order['payment_info'] as String?,
   );
 }
