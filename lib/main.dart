@@ -7,6 +7,25 @@ import 'orders/create_order_screen.dart';
 import 'orders/orders_screens.dart';
 import 'orders/sample_orders.dart';
 
+final _libraryTheme = ThemeData(
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: const Color(0xff176759),
+    surface: const Color(0xfff6f8f6),
+  ),
+  appBarTheme: const AppBarTheme(centerTitle: false, scrolledUnderElevation: 0),
+  cardTheme: const CardThemeData(elevation: 0),
+  inputDecorationTheme: InputDecorationThemeData(
+    filled: true,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+  ),
+  filledButtonTheme: FilledButtonThemeData(
+    style: FilledButton.styleFrom(
+      minimumSize: const Size(48, 52),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+  ),
+);
+
 void main() {
   runApp(const MainApp());
 }
@@ -27,6 +46,7 @@ class _MainAppState extends State<MainApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    theme: _libraryTheme,
     home: _api != null
         ? ConnectedLibrary(api: _api)
         : LibraryHome(

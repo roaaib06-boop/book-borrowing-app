@@ -29,7 +29,11 @@ class MyOrdersScreen extends StatelessWidget {
             for (final entry in orders.entries)
               ListTile(
                 title: Text('طلب رقم ${entry.key}'),
-                subtitle: Text(entry.value.status.label),
+                subtitle: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: _StatusPill(status: entry.value.status),
+                ),
+                trailing: const Icon(Icons.chevron_left),
                 onTap: () async {
                   await Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
@@ -73,7 +77,10 @@ class OrderDetailsScreen extends StatelessWidget {
               children: [
                 ListTile(
                   title: Text('طلب رقم $orderId'),
-                  subtitle: Text(order.status.label),
+                  subtitle: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: _StatusPill(status: order.status),
+                  ),
                 ),
                 if (confirmReceipt != null &&
                     order.status == OrderStatus.shipped)
@@ -90,6 +97,39 @@ class OrderDetailsScreen extends StatelessWidget {
                   ),
               ],
             ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.status});
+
+  final OrderStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final (background, foreground) = switch (status) {
+      OrderStatus.pending || OrderStatus.preparing => (
+        colors.tertiaryContainer,
+        colors.onTertiaryContainer,
+      ),
+      OrderStatus.shipped => (
+        colors.secondaryContainer,
+        colors.onSecondaryContainer,
+      ),
+      OrderStatus.received => (
+        colors.primaryContainer,
+        colors.onPrimaryContainer,
+      ),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(status.label, style: TextStyle(color: foreground)),
     );
   }
 }

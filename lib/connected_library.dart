@@ -114,6 +114,27 @@ class _AccountScreenState extends State<_AccountScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            Card(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              margin: const EdgeInsets.only(bottom: 24),
+              child: ListTile(
+                contentPadding: const EdgeInsets.all(16),
+                leading: const Icon(Icons.menu_book_rounded, size: 32),
+                title: Text(
+                  _awaitingCode
+                      ? 'التحقق من الرقم'
+                      : _registering
+                      ? 'حساب مستعير جديد'
+                      : 'أهلًا في مكتبتك',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                subtitle: Text(
+                  _awaitingCode
+                      ? 'أدخل الرمز المرتبط برقمك.'
+                      : 'استخدم رقم الموبايل للدخول ومتابعة استعاراتك.',
+                ),
+              ),
+            ),
             if (_registering && !_awaitingCode) ...[
               _field(_name, 'الاسم'),
               _field(_password, 'كلمة المرور', password: true, min: 6),
@@ -184,6 +205,10 @@ Widget _field(
     enabled: enabled,
     keyboardType: keyboard,
     obscureText: password,
+    textDirection:
+        keyboard == TextInputType.phone || keyboard == TextInputType.number
+        ? TextDirection.ltr
+        : null,
     decoration: InputDecoration(
       labelText: label,
       border: const OutlineInputBorder(),
@@ -377,7 +402,14 @@ class _LiveCatalogState extends State<_LiveCatalog> {
                     ),
                     for (final book in group.value)
                       ListTile(
-                        title: Text(book['title'] as String),
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.menu_book_outlined),
+                        ),
+                        title: Text(
+                          book['title'] as String,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        trailing: const Icon(Icons.chevron_left),
                         subtitle: Text(book['author'] as String),
                         onTap: () => Navigator.of(context).push<void>(
                           MaterialPageRoute(
