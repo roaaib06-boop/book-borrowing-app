@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'sample_orders.dart';
 
+// [ORDERS] Borrower list and navigation to a specific order.
 class MyOrdersScreen extends StatelessWidget {
   const MyOrdersScreen({
     super.key,
@@ -54,6 +55,7 @@ class MyOrdersScreen extends StatelessWidget {
   }
 }
 
+// [RECEIPT] The borrower action is shown for a shipped order when enabled.
 class OrderDetailsScreen extends StatelessWidget {
   const OrderDetailsScreen({
     super.key,
@@ -231,6 +233,7 @@ class _OrdersPageState<T> extends State<_OrdersPage<T>> {
   }
 }
 
+// [PAYMENT] Library staff manage fulfillment and payment from these screens.
 class OwnerOrdersScreen extends StatelessWidget {
   const OwnerOrdersScreen({
     super.key,

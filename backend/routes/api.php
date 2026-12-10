@@ -6,11 +6,13 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\OrderController;
 use Illuminate\Support\Facades\Route;
 
+// [AUTH] Registration and OTP are public. The session token protects writes.
 // المصادقة
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/request-otp', [AuthController::class, 'requestOtp']);
 Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp']);
 
+// [BOOKS] Public reads for the catalog, search, categories, and details.
 // التصنيفات والكتب (عرض، بحث، فلترة، تفاصيل)
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/books', [BookController::class, 'index']);
@@ -28,6 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/books/{book}', [BookController::class, 'update']);
     Route::delete('/books/{book}', [BookController::class, 'destroy']);
 
+    // [ORDERS] Sanctum authenticates the user. The controller checks each action.
     // الطلبات (عرض، إنشاء، تعديل، حذف، تحديث الحالة والدفع)
     Route::get('/orders', [OrderController::class, 'index']);
     Route::post('/orders', [OrderController::class, 'store']);

@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 
 class BookController extends Controller
 {
+    // [BOOKS] Filter to available books, then apply search and category options.
     public function index(Request $request)
     {
         $query = Book::with(['category', 'owner:id,name,phone,role'])
@@ -49,6 +50,7 @@ class BookController extends Controller
         ]);
     }
 
+    // [BOOKS] Require the library owner role and a valid category ID.
     public function store(Request $request)
     {
         if ($request->user()->role !== 'owner') {

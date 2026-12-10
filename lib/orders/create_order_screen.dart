@@ -45,6 +45,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   String _dateLabel(DateTime date) => date.toIso8601String().split('T').first;
 
+  // [ORDERS] Require a return date per selected book before submitting delivery and payment data.
   Future<void> _send() async {
     final submit = widget.submit;
     if (_sending) return;

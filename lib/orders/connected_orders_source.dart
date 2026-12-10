@@ -1,6 +1,7 @@
 import '../lending_api.dart';
 import 'sample_orders.dart';
 
+// [ORDERS] Convert Laravel responses to the models shared by the order screens.
 class ConnectedOrdersSource implements ManagedOrdersSource {
   const ConnectedOrdersSource(this.api);
   final LendingApi api;
@@ -31,6 +32,7 @@ class ConnectedOrdersSource implements ManagedOrdersSource {
     payment,
   );
 
+  // [RECEIPT] Laravel verifies ownership and the current delivery state.
   Future<void> confirmReceipt(int id) => api.setOrderStatus(id, 'received');
 
   @override

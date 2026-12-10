@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
+    // [ORDERS] Scope list results to the borrower or the library's books.
     public function index(Request $request)
     {
         $user = $request->user();
@@ -33,6 +34,7 @@ class OrderController extends Controller
         ]);
     }
 
+    // [ORDERS] Save delivery, payment information, and a return date for each item.
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -182,6 +184,7 @@ class OrderController extends Controller
         ]);
     }
 
+    // [RECEIPT] Only the borrower who placed the shipped order can confirm receipt.
     public function updateStatus(Request $request, Order $order)
     {
         $user = $request->user();
@@ -202,6 +205,7 @@ class OrderController extends Controller
                 : in_array($locked->status, ['pending', 'preparing'], true);
             abort_unless($allowed, 422, 'انتقال حالة الطلب غير مسموح');
 
+            // [STOCK] Debit inventory once, inside the same transaction as shipping.
             if ($next === 'sent' && !$locked->inventory_deducted) {
                 foreach ($locked->items->sortBy('book_id') as $item) {
                     $book = Book::lockForUpdate()->findOrFail($item->book_id);
@@ -226,6 +230,7 @@ class OrderController extends Controller
     }
 
 
+    // [PAYMENT] Only a library that owns books in the order may update payment.
     public function updatePaymentStatus(Request $request, Order $order)
     {
         if ($request->user()->role !== 'owner' || !$this->ownsBooksIn($order, $request->user()->id)) {

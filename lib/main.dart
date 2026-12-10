@@ -37,6 +37,7 @@ class MainApp extends StatefulWidget {
   State<MainApp> createState() => _MainAppState();
 }
 
+// [STARTUP] BOOK_LENDING_API_URL selects the Laravel app or the local demo.
 class _MainAppState extends State<MainApp> {
   final _orders = DemoOrderStore();
   static const _apiUrl = String.fromEnvironment('BOOK_LENDING_API_URL');

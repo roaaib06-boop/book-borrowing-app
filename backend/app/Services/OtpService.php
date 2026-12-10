@@ -49,6 +49,7 @@ class OtpService
         }
     }
 
+    // [AUTH] Consume an unexpired code once, then issue the session token.
     public function verifyOtp(string $phone, string $code): array|string
     {
         return DB::transaction(function () use ($phone, $code) {
