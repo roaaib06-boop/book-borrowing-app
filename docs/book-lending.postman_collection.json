@@ -632,7 +632,7 @@
           }
         },
         {
-          "name": "Confirm receipt",
+          "name": "Mark received (library owner)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -650,7 +650,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{borrower_token}}",
+                  "value": "{{owner_token}}",
                   "type": "string"
                 }
               ]

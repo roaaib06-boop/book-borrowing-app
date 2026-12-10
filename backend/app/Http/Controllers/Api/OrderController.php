@@ -184,7 +184,7 @@ class OrderController extends Controller
         ]);
     }
 
-    // [RECEIPT] Only the borrower who placed the shipped order can confirm receipt.
+    // [RECEIPT] Only the relevant library owner can update order status. Borrowers track updates.
     public function updateStatus(Request $request, Order $order)
     {
         $user = $request->user();
@@ -192,11 +192,7 @@ class OrderController extends Controller
 
         $updated = DB::transaction(function () use ($order, $user, $next) {
             $locked = Order::with('items')->lockForUpdate()->findOrFail($order->id);
-            if ($next === 'received') {
-                abort_unless($user->role === 'borrower' && $locked->borrower_id === $user->id, 403);
-            } else {
-                abort_unless($user->role === 'owner' && $this->ownsBooksIn($locked, $user->id), 403);
-            }
+            abort_unless($user->role === 'owner' && $this->ownsBooksIn($locked, $user->id), 403);
 
             if ($locked->status === $next) return $locked->load('items.book');
 

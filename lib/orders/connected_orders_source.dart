@@ -32,9 +32,6 @@ class ConnectedOrdersSource implements ManagedOrdersSource {
     payment,
   );
 
-  // [RECEIPT] Laravel verifies ownership and the current delivery state.
-  Future<void> confirmReceipt(int id) => api.setOrderStatus(id, 'received');
-
   @override
   Future<void> updateOrder(int id, {OrderStatus? status, bool? paid}) async {
     if (status != null) {

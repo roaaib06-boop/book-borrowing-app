@@ -102,13 +102,9 @@ class _LiveCatalogState extends State<_LiveCatalog> {
             await Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
                 builder: (_) => widget.api.isOwner
-                    ? OwnerOrdersScreen(
-                        store: store,
-                        borrowerConfirmsReceipt: true,
-                      )
+                    ? OwnerOrdersScreen(store: store)
                     : MyOrdersScreen(
                         source: store,
-                        confirmReceipt: store.confirmReceipt,
                         createOrderPage: (_) =>
                             _LiveOrderDraft(api: widget.api),
                       ),

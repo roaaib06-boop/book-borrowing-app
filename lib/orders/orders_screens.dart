@@ -8,12 +8,10 @@ class MyOrdersScreen extends StatelessWidget {
     super.key,
     this.source = const SampleOrdersSource(),
     this.createOrderPage,
-    this.confirmReceipt,
   });
 
   final OrdersSource source;
   final WidgetBuilder? createOrderPage;
-  final Future<void> Function(int)? confirmReceipt;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +39,6 @@ class MyOrdersScreen extends StatelessWidget {
                       builder: (_) => OrderDetailsScreen(
                         orderId: entry.key,
                         source: source,
-                        confirmReceipt: confirmReceipt,
                       ),
                     ),
                   );
@@ -55,17 +52,15 @@ class MyOrdersScreen extends StatelessWidget {
   }
 }
 
-// [RECEIPT] The borrower action is shown for a shipped order when enabled.
+// [RECEIPT] Borrowers view the status set by the library.
 class OrderDetailsScreen extends StatelessWidget {
   const OrderDetailsScreen({
     super.key,
     required this.orderId,
     required this.source,
-    this.confirmReceipt,
   });
 
   final int orderId;
-  final Future<void> Function(int)? confirmReceipt;
   final OrdersSource source;
 
   @override
@@ -73,7 +68,7 @@ class OrderDetailsScreen extends StatelessWidget {
     return _OrdersPage<BorrowingOrder?>(
       title: 'تفاصيل الطلب',
       load: () => source.fetchOrder(orderId),
-      content: (order, reload) => order == null
+      content: (order, _) => order == null
           ? const Center(child: Text('الطلب غير موجود'))
           : ListView(
               children: [
@@ -84,13 +79,6 @@ class OrderDetailsScreen extends StatelessWidget {
                     child: _StatusPill(status: order.status),
                   ),
                 ),
-                if (confirmReceipt != null &&
-                    order.status == OrderStatus.shipped)
-                  _OrderAction(
-                    label: 'تأكيد الاستلام',
-                    run: () => confirmReceipt!(orderId),
-                    reload: reload,
-                  ),
                 const Divider(),
                 for (final book in order.books)
                   ListTile(
@@ -235,13 +223,7 @@ class _OrdersPageState<T> extends State<_OrdersPage<T>> {
 
 // [PAYMENT] Library staff manage fulfillment and payment from these screens.
 class OwnerOrdersScreen extends StatelessWidget {
-  const OwnerOrdersScreen({
-    super.key,
-    required this.store,
-    this.borrowerConfirmsReceipt = false,
-  });
-
-  final bool borrowerConfirmsReceipt;
+  const OwnerOrdersScreen({super.key, required this.store});
 
   final ManagedOrdersSource store;
 
@@ -262,11 +244,8 @@ class OwnerOrdersScreen extends StatelessWidget {
                   onTap: () async {
                     await Navigator.of(context).push<void>(
                       MaterialPageRoute<void>(
-                        builder: (_) => _OwnerOrderDetails(
-                          id: entry.key,
-                          store: store,
-                          borrowerConfirmsReceipt: borrowerConfirmsReceipt,
-                        ),
+                        builder: (_) =>
+                            _OwnerOrderDetails(id: entry.key, store: store),
                       ),
                     );
                     if (context.mounted) reload();
@@ -278,13 +257,7 @@ class OwnerOrdersScreen extends StatelessWidget {
 }
 
 class _OwnerOrderDetails extends StatelessWidget {
-  const _OwnerOrderDetails({
-    required this.id,
-    required this.store,
-    required this.borrowerConfirmsReceipt,
-  });
-
-  final bool borrowerConfirmsReceipt;
+  const _OwnerOrderDetails({required this.id, required this.store});
 
   final int id;
   final ManagedOrdersSource store;
@@ -298,8 +271,7 @@ class _OwnerOrderDetails extends StatelessWidget {
       final next = switch (order.status) {
         OrderStatus.pending => OrderStatus.preparing,
         OrderStatus.preparing => OrderStatus.shipped,
-        OrderStatus.shipped =>
-          borrowerConfirmsReceipt ? null : OrderStatus.received,
+        OrderStatus.shipped => OrderStatus.received,
         OrderStatus.received => null,
       };
       return ListView(

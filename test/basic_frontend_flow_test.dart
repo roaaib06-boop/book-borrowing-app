@@ -29,6 +29,9 @@ void main() {
       await tester.tap(find.text('تغيير الحالة إلى «تم الإرسال»'));
       await tester.pumpAndSettle();
       expect(find.text('حالة الطلب: تم الإرسال'), findsOneWidget);
+      await tester.tap(find.text('تغيير الحالة إلى «مستلمة»'));
+      await tester.pumpAndSettle();
+      expect(find.text('حالة الطلب: مستلمة'), findsOneWidget);
       for (var i = 0; i < 3; i++) {
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
@@ -36,8 +39,6 @@ void main() {
 
       await openOrdersDemo(tester);
       await tester.tap(find.text('طلب رقم 101'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('تأكيد الاستلام'));
       await tester.pumpAndSettle();
       expect(find.text('مستلمة'), findsOneWidget);
       expect(find.text('تأكيد الاستلام'), findsNothing);

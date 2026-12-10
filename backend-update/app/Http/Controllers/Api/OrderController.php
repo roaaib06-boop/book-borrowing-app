@@ -189,11 +189,7 @@ class OrderController extends Controller
 
         $updated = DB::transaction(function () use ($order, $user, $next) {
             $locked = Order::with('items')->lockForUpdate()->findOrFail($order->id);
-            if ($next === 'received') {
-                abort_unless($user->role === 'borrower' && $locked->borrower_id === $user->id, 403);
-            } else {
-                abort_unless($user->role === 'owner' && $this->ownsBooksIn($locked, $user->id), 403);
-            }
+            abort_unless($user->role === 'owner' && $this->ownsBooksIn($locked, $user->id), 403);
 
             if ($locked->status === $next) return $locked->load('items.book');
 

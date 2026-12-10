@@ -114,11 +114,4 @@ class DemoOrderStore implements ManagedOrdersSource {
       paymentMethod: order.paymentMethod,
     );
   }
-
-  Future<void> confirmReceipt(int id) async {
-    if (_orders[id]?.status != OrderStatus.shipped) {
-      throw StateError('Order not shipped');
-    }
-    await updateOrder(id, status: OrderStatus.received);
-  }
 }

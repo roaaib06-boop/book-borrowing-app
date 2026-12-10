@@ -54,7 +54,6 @@ class _MainAppState extends State<MainApp> {
             ownerOrdersPage: (_) => OwnerOrdersScreen(store: _orders),
             ordersPage: (_, catalog) => MyOrdersScreen(
               source: _orders,
-              confirmReceipt: _orders.confirmReceipt,
               createOrderPage: (_) =>
                   CreateOrderScreen(submit: _orders.submit, catalog: catalog),
             ),
