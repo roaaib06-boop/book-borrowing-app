@@ -11,6 +11,91 @@ class _LiveCatalog extends StatefulWidget {
 }
 
 class _LiveCatalogState extends State<_LiveCatalog> {
+  bool savedOnly = false;
+  final saved = <int>{};
+  final changing = <int>{};
+  final alerts = ValueNotifier<List<Json>>([]);
+  Timer? timer;
+  bool fetching = false;
+  Future<void> poll() async {
+    if (fetching || !mounted) return;
+    fetching = true;
+    try {
+      final rows = ((await widget.api.alerts())['alerts'] as List).cast<Json>();
+      if (!mounted) return;
+      final old = alerts.value
+          .map((e) => [e['id'], e['item_id'], e['days']].join(':'))
+          .toSet();
+      alerts.value = rows;
+      if (rows.any(
+        (e) => !old.contains([e['id'], e['item_id'], e['days']].join(':')),
+      )) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              widget.api.isOwner
+                  ? t('طلبات جديدة بانتظارك', 'New orders pending')
+                  : t('راجع مواعيد الإرجاع', 'Check your due dates'),
+            ),
+            action: SnackBarAction(
+              label: t('عرض', 'View'),
+              onPressed: () => openPanel(true),
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      // Opening the inbox shows failures and provides a retry action.
+    } finally {
+      fetching = false;
+    }
+  }
+
+  Future<void> openPanel(bool inbox) async {
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => _Insights(widget.api, inbox)),
+    );
+    if (mounted && inbox) poll();
+  }
+
+  Future<void> loadSaved() async {
+    try {
+      final rows = await widget.api.favorites();
+      if (!mounted) return;
+      setState(() {
+        saved.clear();
+        saved.addAll(rows.map((b) => b['id'] as int));
+      });
+    } catch (_) {
+      // Favorites can also be retried from their own tab.
+    }
+  }
+
+  Future<bool> toggle(int id) async {
+    if (!changing.add(id)) return saved.contains(id);
+    setState(() {});
+    try {
+      final add = !saved.contains(id);
+      await widget.api.favorite(id, add);
+      if (!mounted) return add;
+      if (add) {
+        saved.add(id);
+      } else {
+        saved.remove(id);
+      }
+      if (savedOnly) _refresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_errorText(error))));
+      }
+    } finally {
+      if (mounted) setState(() => changing.remove(id));
+    }
+    return saved.contains(id);
+  }
+
   final _search = TextEditingController();
   bool _byCategory = false;
   bool _loggingOut = false;
@@ -19,17 +104,28 @@ class _LiveCatalogState extends State<_LiveCatalog> {
   @override
   void initState() {
     super.initState();
+    loadSaved();
+    poll();
+    timer = Timer.periodic(const Duration(minutes: 1), (_) => poll());
     _books = widget.api.books('', byCategory: false);
   }
 
   @override
   void dispose() {
+    timer?.cancel();
+    alerts.dispose();
     _search.dispose();
     super.dispose();
   }
 
   void _refresh() => setState(() {
-    _books = widget.api.books(_search.text.trim(), byCategory: _byCategory);
+    _books = savedOnly
+        ? widget.api.favorites().then((rows) {
+            saved.clear();
+            saved.addAll(rows.map((b) => b["id"] as int));
+            return rows;
+          })
+        : widget.api.books(_search.text.trim(), byCategory: _byCategory);
   });
 
   Future<void> _logout() async {
@@ -51,10 +147,32 @@ class _LiveCatalogState extends State<_LiveCatalog> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.api.isOwner ? 'كتب المكتبة' : 'الكتب المتوفرة'),
+      titleSpacing: 12,
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          widget.api.isOwner
+              ? t('كتب المكتبة', 'Library')
+              : t('الكتب المتوفرة', 'Books'),
+        ),
+      ),
       actions: [
+        const _LanguageSwitch(),
         IconButton(
-          tooltip: 'تسجيل الخروج',
+          tooltip: t('التنبيهات', 'Notifications'),
+          onPressed: () => openPanel(true),
+          icon: ValueListenableBuilder<List<Json>>(
+            valueListenable: alerts,
+            builder: (_, rows, child) => Badge.count(
+              count: rows.length,
+              isLabelVisible: rows.isNotEmpty,
+              child: const Icon(Icons.notifications_none),
+            ),
+          ),
+        ),
+
+        IconButton(
+          tooltip: t('تسجيل الخروج', 'Sign out'),
           onPressed: _loggingOut ? null : _logout,
           icon: const Icon(Icons.logout),
         ),
@@ -74,7 +192,7 @@ class _LiveCatalogState extends State<_LiveCatalog> {
               }
             },
             icon: const Icon(Icons.add),
-            label: const Text('إضافة كتاب'),
+            label: Text(t('إضافة كتاب', 'Add book')),
           )
         : FloatingActionButton.extended(
             onPressed: () async {
@@ -86,82 +204,131 @@ class _LiveCatalogState extends State<_LiveCatalog> {
               if (context.mounted && id != null) {
                 _refresh();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('تم إنشاء الطلب رقم $id')),
+                  SnackBar(
+                    content: Text(
+                      t('تم إنشاء الطلب رقم $id', 'Order #$id created'),
+                    ),
+                  ),
                 );
               }
             },
             icon: const Icon(Icons.add),
-            label: const Text('طلب جديد'),
+            label: Text(t('طلب جديد', 'New order')),
           ),
     bottomNavigationBar: SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: OutlinedButton.icon(
-          onPressed: () async {
-            final store = ConnectedOrdersSource(widget.api);
-            await Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => widget.api.isOwner
-                    ? OwnerOrdersScreen(store: store)
-                    : MyOrdersScreen(
-                        source: store,
-                        createOrderPage: (_) =>
-                            _LiveOrderDraft(api: widget.api),
-                      ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            IconButton.filledTonal(
+              tooltip: t('المفضلة', 'Favorites'),
+              icon: Icon(savedOnly ? Icons.favorite : Icons.favorite_border),
+              onPressed: () {
+                savedOnly = !savedOnly;
+                _search.clear();
+                _refresh();
+              },
+            ),
+            IconButton.filledTonal(
+              tooltip: t('التقارير', 'Reports'),
+              icon: const Icon(Icons.bar_chart),
+              onPressed: () => openPanel(false),
+            ),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final store = ConnectedOrdersSource(widget.api);
+                await Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => widget.api.isOwner
+                        ? OwnerOrdersScreen(store: store)
+                        : MyOrdersScreen(
+                            source: store,
+                            createOrderPage: (_) =>
+                                _LiveOrderDraft(api: widget.api),
+                          ),
+                  ),
+                );
+                if (mounted) {
+                  _refresh();
+                  poll();
+                }
+              },
+              icon: const Icon(Icons.receipt_long),
+              label: Text(
+                widget.api.isOwner
+                    ? t('إدارة الطلبات', 'Orders')
+                    : t('طلباتي', 'My orders'),
               ),
-            );
-            if (mounted) _refresh();
-          },
-          icon: const Icon(Icons.receipt_long),
-          label: Text(widget.api.isOwner ? 'إدارة الطلبات' : 'طلباتي'),
+            ),
+          ],
         ),
       ),
     ),
     body: Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: SearchBar(
-            controller: _search,
-            hintText: _byCategory ? 'اسم التصنيف' : 'اسم الكتاب',
-            onSubmitted: (_) => _refresh(),
-            trailing: [
-              IconButton(
-                tooltip: 'بحث',
-                onPressed: _refresh,
-                icon: const Icon(Icons.search),
+        if (MediaQuery.sizeOf(context).height > 640)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: _ShelfBanner(
+              savedOnly
+                  ? t('المفضلة', 'Favorites')
+                  : t('اكتشف كتابك القادم', 'Discover your next read'),
+            ),
+          ),
+        if (!savedOnly)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: SearchBar(
+              controller: _search,
+              hintText: _byCategory
+                  ? t('اسم التصنيف', 'Category')
+                  : t('اسم الكتاب', 'Book title'),
+              onSubmitted: (_) => _refresh(),
+              trailing: [
+                IconButton(
+                  tooltip: t('بحث', 'Search'),
+                  onPressed: _refresh,
+                  icon: const Icon(Icons.search),
+                ),
+              ],
+            ),
+          ),
+        if (!savedOnly)
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: Text(t('حسب اسم الكتاب', 'Title or author')),
+                selected: !_byCategory,
+                onSelected: (_) {
+                  _byCategory = false;
+                  _refresh();
+                },
+              ),
+              ChoiceChip(
+                label: Text(t('حسب التصنيف', 'Category')),
+                selected: _byCategory,
+                onSelected: (_) {
+                  _byCategory = true;
+                  _refresh();
+                },
               ),
             ],
           ),
-        ),
-        Wrap(
-          spacing: 8,
-          children: [
-            ChoiceChip(
-              label: const Text('حسب اسم الكتاب'),
-              selected: !_byCategory,
-              onSelected: (_) {
-                _byCategory = false;
-                _refresh();
-              },
-            ),
-            ChoiceChip(
-              label: const Text('حسب التصنيف'),
-              selected: _byCategory,
-              onSelected: (_) {
-                _byCategory = true;
-                _refresh();
-              },
-            ),
-          ],
-        ),
         Expanded(
           child: _Load<List<Json>>(
             future: _books,
             retry: _refresh,
             show: (books) {
               if (books.isEmpty) {
-                return const Center(child: Text('ما في كتب مطابقة.'));
+                return Center(
+                  child: Text(
+                    savedOnly
+                        ? t('المفضلة فارغة', 'No favorites yet')
+                        : t('ما في كتب مطابقة.', 'No matches.'),
+                  ),
+                );
               }
               final groups = <String, List<Json>>{};
               for (final book in books) {
@@ -178,21 +345,43 @@ class _LiveCatalogState extends State<_LiveCatalog> {
                       ),
                     ),
                     for (final book in group.value)
-                      ListTile(
-                        leading: const CircleAvatar(
-                          child: Icon(Icons.menu_book_outlined),
+                      Card(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 5,
                         ),
-                        title: Text(
-                          book['title'] as String,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        trailing: const Icon(Icons.chevron_left),
-                        subtitle: Text(book['author'] as String),
-                        onTap: () => Navigator.of(context).push<void>(
-                          MaterialPageRoute(
-                            builder: (_) => _LiveBookDetails(
-                              api: widget.api,
-                              id: book['id'] as int,
+                        color: Colors.white,
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                            horizontal: 14,
+                          ),
+                          leading: _Cover(book, width: 40),
+                          title: Text(
+                            book['title'] as String,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          trailing: IconButton(
+                            tooltip: t('المفضلة', 'Favorites'),
+                            onPressed: changing.contains(book['id'])
+                                ? null
+                                : () => toggle(book['id']),
+                            icon: Icon(
+                              saved.contains(book['id'])
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              color: const Color(0xffae4631),
+                            ),
+                          ),
+                          subtitle: Text(book['author'] as String),
+                          onTap: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => _LiveBookDetails(
+                                saved: saved.contains(book['id']),
+                                toggle: () => toggle(book['id']),
+                                api: widget.api,
+                                id: book['id'] as int,
+                              ),
                             ),
                           ),
                         ),
@@ -209,10 +398,18 @@ class _LiveCatalogState extends State<_LiveCatalog> {
 }
 
 String _category(Json book) =>
-    (book['category'] as Json?)?['name'] as String? ?? 'بلا تصنيف';
+    (book['category'] as Json?)?['name'] as String? ??
+    t('بلا تصنيف', 'Uncategorized');
 
 class _LiveBookDetails extends StatefulWidget {
-  const _LiveBookDetails({required this.api, required this.id});
+  const _LiveBookDetails({
+    required this.api,
+    required this.id,
+    required this.saved,
+    required this.toggle,
+  });
+  final bool saved;
+  final Future<bool> Function() toggle;
   final LendingApi api;
   final int id;
 
@@ -222,6 +419,18 @@ class _LiveBookDetails extends StatefulWidget {
 
 class _LiveBookDetailsState extends State<_LiveBookDetails> {
   late Future<Json> _book;
+  late bool saved = widget.saved;
+  bool updating = false;
+  Future<void> change() async {
+    setState(() => updating = true);
+    final result = await widget.toggle();
+    if (mounted) {
+      setState(() {
+        saved = result;
+        updating = false;
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -231,23 +440,41 @@ class _LiveBookDetailsState extends State<_LiveBookDetails> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: readingDirection,
     child: Scaffold(
-      appBar: AppBar(title: const Text('تفاصيل الكتاب')),
+      appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: t('المفضلة', 'Favorites'),
+            onPressed: updating ? null : change,
+            icon: Icon(saved ? Icons.favorite : Icons.favorite_border),
+          ),
+        ],
+        title: Text(t('تفاصيل الكتاب', 'Book details')),
+      ),
       body: _Load<Json>(
         future: _book,
         retry: () => setState(() => _book = widget.api.book(widget.id)),
         show: (book) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            Center(child: _Cover(book, width: 140)),
+            const SizedBox(height: 24),
             Text(
               book['title'] as String,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
-            Text('التصنيف: ${_category(book)}'),
-            Text('المؤلف: ${book['author']}'),
-            Text('الكمية المتوفرة: ${book['quantity']}'),
-            Text('السعر: ${book['price']}'),
+            Text(
+              t('التصنيف: ${_category(book)}', 'Category: ${_category(book)}'),
+            ),
+            Text(t('المؤلف: ${book['author']}', 'Author: ${book['author']}')),
+            Text(
+              t(
+                'الكمية المتوفرة: ${book['quantity']}',
+                'Available: ${book['quantity']}',
+              ),
+            ),
+            Text(t('السعر: ${book['price']}', 'Price: ${book['price']}')),
             Text(book['description'] as String? ?? ''),
           ],
         ),

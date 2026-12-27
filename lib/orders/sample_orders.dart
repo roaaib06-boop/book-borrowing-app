@@ -1,12 +1,17 @@
+import '../language.dart';
+
 enum OrderStatus {
   pending('بانتظار التحضير'),
   preparing('قيد التحضير'),
   shipped('تم الإرسال'),
   received('مستلمة');
 
-  const OrderStatus(this.label);
+  const OrderStatus(this._arabic);
 
-  final String label;
+  String get label => english.value
+      ? ['Pending', 'Preparing', 'Sent', 'Received'][index]
+      : _arabic;
+  final String _arabic;
 }
 
 class BorrowedBook {

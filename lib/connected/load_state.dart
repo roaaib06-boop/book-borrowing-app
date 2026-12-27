@@ -17,7 +17,7 @@ class _Load<T> extends StatelessWidget {
     final title = pendingPageTitle;
     if (title == null) return child;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: readingDirection,
       child: Scaffold(
         appBar: AppBar(title: Text(title)),
         body: child,
@@ -30,14 +30,22 @@ class _Load<T> extends StatelessWidget {
     future: future,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
-        return _pending(const Center(child: CircularProgressIndicator()));
+        return _pending(Center(child: CircularProgressIndicator()));
       }
       if (snapshot.hasError) {
         return _pending(
           Center(
             child: TextButton(
               onPressed: retry,
-              child: Text('${_errorText(snapshot.error!)} إعادة المحاولة'),
+              child: Text(
+                t(
+                  t(
+                    '${_errorText(snapshot.error!)} إعادة المحاولة',
+                    '${_errorText(snapshot.error!)} Retry',
+                  ),
+                  '${_errorText(snapshot.error!)} Retry',
+                ),
+              ),
             ),
           ),
         );

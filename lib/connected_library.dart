@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'language.dart';
+
 import 'package:flutter/material.dart';
 
 import 'lending_api.dart';
@@ -5,6 +9,7 @@ import 'orders/create_order_screen.dart';
 import 'orders/connected_orders_source.dart';
 import 'orders/orders_screens.dart';
 
+part 'connected/insights.dart';
 part 'connected/account_screen.dart';
 part 'connected/catalog_screen.dart';
 part 'connected/manage_books_screen.dart';
@@ -25,7 +30,7 @@ class _ConnectedLibraryState extends State<ConnectedLibrary> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: readingDirection,
     child: _signedIn
         ? _LiveCatalog(
             api: widget.api,
@@ -41,12 +46,19 @@ class _ConnectedLibraryState extends State<ConnectedLibrary> {
 String _errorText(Object error) {
   if (error is ApiFailure) {
     return switch (error.status) {
-      401 => 'انتهت جلسة الدخول.',
-      403 => 'هالعملية مو مسموحة لهالحساب.',
-      422 => error.message ?? 'تحقّق من البيانات المدخلة.',
-      502 => 'الخادم ما قدر يرسل رمز التحقق.',
-      _ => 'الخادم ما قدر يكمل العملية.',
+      401 => t('انتهت جلسة الدخول.', 'Session expired.'),
+      403 => t('هالعملية مو مسموحة لهالحساب.', 'Access denied.'),
+      422 =>
+        english.value
+            ? "Check your input."
+            : error.message ??
+                  t('تحقّق من البيانات المدخلة.', 'Check your input.'),
+      502 => t('الخادم ما قدر يرسل رمز التحقق.', 'Could not send the code.'),
+      _ => t('الخادم ما قدر يكمل العملية.', 'Request failed.'),
     };
   }
-  return 'تعذّر الاتصال بالخادم أو قراءة الرد.';
+  return t(
+    'تعذّر الاتصال بالخادم أو قراءة الرد.',
+    'Unable to reach the server or read the response.',
+  );
 }

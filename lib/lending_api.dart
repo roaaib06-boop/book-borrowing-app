@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart' show DateTimeRange;
+
 typedef Json = Map<String, dynamic>;
 
 class LendingApi {
@@ -106,6 +108,23 @@ class LendingApi {
     );
     return (data['books'] as List).cast<Json>();
   }
+
+  Future<List<Json>> favorites() async =>
+      ((await _request('GET', 'favorites'))['books'] as List).cast<Json>();
+
+  Future<void> favorite(int id, bool saved) async {
+    await _request(saved ? 'PUT' : 'DELETE', 'favorites/$id');
+  }
+
+  Future<Json> alerts() => _request('GET', 'alerts');
+  Future<Json> report(DateTimeRange range) => _request(
+    'GET',
+    'report',
+    query: {
+      'from': range.start.toIso8601String().split('T').first,
+      'to': range.end.toIso8601String().split('T').first,
+    },
+  );
 
   Future<Json> book(int id) async =>
       (await _request('GET', 'books/$id'))['book'] as Json;

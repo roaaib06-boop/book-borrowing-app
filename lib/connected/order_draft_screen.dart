@@ -25,7 +25,7 @@ class _LiveOrderDraftState extends State<_LiveOrderDraft> {
   Widget build(BuildContext context) => _Load<List<Json>>(
     future: _books,
     retry: () => setState(() => _books = _loadBooks()),
-    pendingPageTitle: 'طلب استعارة جديد',
+    pendingPageTitle: t('طلب استعارة جديد', 'New loan'),
     show: (books) => CreateOrderScreen(
       submit: ConnectedOrdersSource(widget.api).submit,
       catalog: [

@@ -1,3 +1,4 @@
+import '../language.dart';
 import '../lending_api.dart';
 import 'sample_orders.dart';
 
@@ -57,7 +58,7 @@ class ConnectedOrdersSource implements ManagedOrdersSource {
       for (final item in (order['items'] as List).cast<Json>())
         BorrowedBook(
           (item['book'] as Json?)?['title'] as String? ??
-              'كتاب رقم ${item['book_id']}',
+              t('كتاب رقم ${item['book_id']}', 'Book #${item['book_id']}'),
           (item['return_date'] as String).split('T').first,
           catalogId: item['book_id'] as int,
         ),

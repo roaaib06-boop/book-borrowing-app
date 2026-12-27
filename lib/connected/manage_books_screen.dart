@@ -69,18 +69,23 @@ class _LiveAddBookState extends State<_LiveAddBook> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
+    textDirection: readingDirection,
     child: PopScope(
       canPop: !_saving,
       child: Scaffold(
-        appBar: AppBar(title: const Text('إضافة كتاب')),
+        appBar: AppBar(title: Text(t('إضافة كتاب', 'Add book'))),
         body: _Load<List<Json>>(
           future: _categories,
           retry: () => setState(() => _categories = widget.api.categories()),
           show: (categories) {
             if (categories.isEmpty) {
-              return const Center(
-                child: Text('لازم يتوفّر تصنيف على الخادم قبل إضافة كتاب.'),
+              return Center(
+                child: Text(
+                  t(
+                    'لازم يتوفّر تصنيف على الخادم قبل إضافة كتاب.',
+                    'Create a category first.',
+                  ),
+                ),
               );
             }
             return Form(
@@ -90,9 +95,11 @@ class _LiveAddBookState extends State<_LiveAddBook> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _field(_title, 'اسم الكتاب'),
+                    _field(_title, t('اسم الكتاب', 'Book title')),
                     DropdownButtonFormField<int>(
-                      decoration: const InputDecoration(labelText: 'التصنيف'),
+                      decoration: InputDecoration(
+                        labelText: t('التصنيف', 'Category'),
+                      ),
                       items: [
                         for (final category in categories)
                           DropdownMenuItem(
@@ -103,38 +110,43 @@ class _LiveAddBookState extends State<_LiveAddBook> {
                       onChanged: _saving
                           ? null
                           : (value) => _categoryId = value,
-                      validator: (value) =>
-                          value == null ? 'اختار تصنيف.' : null,
+                      validator: (value) => value == null
+                          ? t('اختار تصنيف.', 'Select a category.')
+                          : null,
                     ),
                     const SizedBox(height: 12),
-                    _field(_author, 'اسم المؤلف'),
+                    _field(_author, t('اسم المؤلف', 'Author')),
                     _field(
                       _quantity,
-                      'الكمية المتوفرة',
+                      t('الكمية المتوفرة', 'Available copies'),
                       keyboard: TextInputType.number,
                       validator: (value) =>
                           (int.tryParse(value?.trim() ?? '') ?? -1) < 0
-                          ? 'أدخل كمية صحيحة.'
+                          ? t('أدخل كمية صحيحة.', 'Enter a valid quantity.')
                           : null,
                     ),
                     _field(
                       _price,
-                      'السعر',
+                      t('السعر', 'Price'),
                       keyboard: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
                       validator: (value) {
                         final price = double.tryParse(value?.trim() ?? '');
                         return price == null || !price.isFinite || price < 0
-                            ? 'أدخل سعرًا صالحًا.'
+                            ? t('أدخل سعرًا صالحًا.', 'Enter a valid price.')
                             : null;
                       },
                     ),
-                    _field(_description, 'وصف الكتاب'),
+                    _field(_description, t('وصف الكتاب', 'Description')),
                     if (_error != null) Text(_error!),
                     FilledButton(
                       onPressed: _saving ? null : _save,
-                      child: Text(_saving ? 'جارٍ الحفظ…' : 'حفظ الكتاب'),
+                      child: Text(
+                        _saving
+                            ? t('جارٍ الحفظ…', 'Saving…')
+                            : t('حفظ الكتاب', 'Save book'),
+                      ),
                     ),
                   ],
                 ),

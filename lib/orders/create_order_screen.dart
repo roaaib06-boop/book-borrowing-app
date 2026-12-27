@@ -1,3 +1,5 @@
+import '../language.dart';
+
 import 'package:flutter/material.dart';
 
 import 'sample_orders.dart';
@@ -53,7 +55,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final hasDates =
         _books.isNotEmpty && _books.values.every((date) => date != null);
     setState(() {
-      _error = hasDates ? null : 'اختر كتابًا وحدد موعد إرجاع لكل كتاب.';
+      _error = hasDates
+          ? null
+          : t(
+              'اختر كتابًا وحدد موعد إرجاع لكل كتاب.',
+              'Choose a book and a date for each title.',
+            );
       _sending = valid && hasDates;
     });
     if (!_sending) return;
@@ -73,7 +80,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = 'تعذّر إرسال الطلب. جرّب مرة ثانية.';
+        _error = t(
+          'تعذّر إرسال الطلب. جرّب مرة ثانية.',
+          'Could not submit. Try again.',
+        );
       });
     }
   }
@@ -81,19 +91,29 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: readingDirection,
       child: PopScope(
         canPop: !_sending,
         child: Scaffold(
-          appBar: AppBar(title: const Text('طلب استعارة جديد')),
+          appBar: AppBar(title: Text(t('طلب استعارة جديد', 'New loan'))),
           body: Form(
             key: _form,
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text('اختر من الكتب المتوفرة وحدد موعد إرجاع لكل كتاب.'),
+                Text(
+                  t(
+                    'اختر من الكتب المتوفرة وحدد موعد إرجاع لكل كتاب.',
+                    'Choose available books and set a return date for each.',
+                  ),
+                ),
                 if (widget.catalog.isEmpty)
-                  const Text('ما في كتب متوفرة للاستعارة حاليًا.'),
+                  Text(
+                    t(
+                      'ما في كتب متوفرة للاستعارة حاليًا.',
+                      'No books available.',
+                    ),
+                  ),
                 for (final book in widget.catalog) ...[
                   CheckboxListTile(
                     title: Text(book.title),
@@ -115,34 +135,44 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       onPressed: _sending ? null : () => _pickDate(book),
                       child: Text(
                         _books[book] == null
-                            ? 'حدد موعد إرجاع: ${book.title}'
-                            : 'موعد إرجاع ${book.title}: ${_dateLabel(_books[book]!)}',
+                            ? t(
+                                'حدد موعد إرجاع: ${book.title}',
+                                'Set return date: ${book.title}',
+                              )
+                            : t(
+                                'موعد إرجاع ${book.title}: ${_dateLabel(_books[book]!)}',
+                                'Return ${book.title}: ${_dateLabel(_books[book]!)}',
+                              ),
                       ),
                     ),
                 ],
                 TextFormField(
                   controller: _location,
                   enabled: !_sending,
-                  decoration: const InputDecoration(
-                    labelText: 'الموقع أو عنوان التسليم',
+                  decoration: InputDecoration(
+                    labelText: t('الموقع أو عنوان التسليم', 'Delivery address'),
                   ),
                   validator: (value) => value == null || value.trim().isEmpty
-                      ? 'أدخل موقع التسليم'
+                      ? t('أدخل موقع التسليم', 'Enter a delivery address')
                       : null,
                 ),
                 DropdownButtonFormField<String>(
-                  decoration: const InputDecoration(
-                    labelText: 'طريقة الدفع (تجريبية)',
+                  decoration: InputDecoration(
+                    labelText: t(
+                      'طريقة الدفع (تجريبية)',
+                      'Payment method (demo)',
+                    ),
                   ),
-                  items: const [
+                  items: [
                     DropdownMenuItem(
                       value: 'cash',
-                      child: Text('عند الاستلام'),
+                      child: Text(t('عند الاستلام', 'Cash on delivery')),
                     ),
                   ],
                   onChanged: _sending ? null : (value) => _payment = value,
-                  validator: (value) =>
-                      value == null ? 'اختر طريقة الدفع' : null,
+                  validator: (value) => value == null
+                      ? t('اختر طريقة الدفع', 'Select payment method')
+                      : null,
                 ),
                 if (_error != null)
                   Text(
@@ -154,7 +184,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: _sending || widget.catalog.isEmpty ? null : _send,
-                  child: Text(_sending ? 'جارٍ الإرسال…' : 'إرسال الطلب'),
+                  child: Text(
+                    _sending
+                        ? t('جارٍ الإرسال…', 'Submitting…')
+                        : t('إرسال الطلب', 'Submit order'),
+                  ),
                 ),
               ],
             ),

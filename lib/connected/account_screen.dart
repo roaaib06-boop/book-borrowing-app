@@ -64,59 +64,72 @@ class _AccountScreenState extends State<_AccountScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('مكتبة الاستعارة')),
+    appBar: AppBar(
+      actions: [const _LanguageSwitch()],
+      title: Text(t('مكتبة الاستعارة', 'Lending library')),
+    ),
     body: SafeArea(
       child: Form(
         key: _form,
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Card(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              margin: const EdgeInsets.only(bottom: 24),
-              child: ListTile(
-                contentPadding: const EdgeInsets.all(16),
-                leading: const Icon(Icons.menu_book_rounded, size: 32),
-                title: Text(
-                  _awaitingCode
-                      ? 'التحقق من الرقم'
-                      : _registering
-                      ? 'حساب مستعير جديد'
-                      : 'أهلًا في مكتبتك',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                subtitle: Text(
-                  _awaitingCode
-                      ? 'أدخل الرمز المرتبط برقمك.'
-                      : 'استخدم رقم الموبايل للدخول ومتابعة استعاراتك.',
-                ),
-              ),
+            _ShelfBanner(
+              _awaitingCode
+                  ? t('التحقق من الرقم', 'Verify phone')
+                  : _registering
+                  ? t('حساب مستعير جديد', 'New reader account')
+                  : t('أهلًا في مكتبتك', 'Welcome to your library'),
+              large: true,
             ),
+            const SizedBox(height: 24),
+            Text(
+              _awaitingCode
+                  ? t(
+                      'أدخل الرمز المرتبط برقمك.',
+                      'Enter your verification code.',
+                    )
+                  : t(
+                      'استخدم رقم الموبايل للدخول ومتابعة استعاراتك.',
+                      'Sign in with your phone to track your loans.',
+                    ),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 18),
             if (_registering && !_awaitingCode) ...[
-              _field(_name, 'الاسم'),
-              _field(_password, 'كلمة المرور', password: true, min: 6),
+              _field(_name, t('الاسم', 'Name')),
+              _field(
+                _password,
+                t('كلمة المرور', 'Password'),
+                password: true,
+                min: 6,
+              ),
             ],
             _field(
               _phone,
-              'رقم الموبايل',
+              t('رقم الموبايل', 'Phone number'),
               keyboard: TextInputType.phone,
               enabled: !_awaitingCode && !_busy,
               min: 8,
             ),
             if (_awaitingCode)
-              _field(_code, 'رمز التحقق', keyboard: TextInputType.number),
+              _field(
+                _code,
+                t('رمز التحقق', 'Verification code'),
+                keyboard: TextInputType.number,
+              ),
             if (_error != null) Text(_error!),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _busy ? null : _submit,
               child: Text(
                 _busy
-                    ? 'جارٍ التنفيذ…'
+                    ? t('جارٍ التنفيذ…', 'Working…')
                     : _awaitingCode
-                    ? 'تحقّق وسجّل الدخول'
+                    ? t('تحقّق وسجّل الدخول', 'Verify and sign in')
                     : _registering
-                    ? 'إنشاء حساب'
-                    : 'أرسل رمز الدخول',
+                    ? t('إنشاء حساب', 'Create account')
+                    : t('أرسل رمز الدخول', 'Send login code'),
               ),
             ),
             TextButton(
@@ -134,10 +147,10 @@ class _AccountScreenState extends State<_AccountScreen> {
                     }),
               child: Text(
                 _awaitingCode
-                    ? 'الرجوع إلى طلب رمز الدخول'
+                    ? t('الرجوع إلى طلب رمز الدخول', 'Back to sign in')
                     : _registering
-                    ? 'عندي حساب'
-                    : 'سجّل حسابًا جديدًا',
+                    ? t('عندي حساب', 'I have an account')
+                    : t('سجّل حسابًا جديدًا', 'Create a new account'),
               ),
             ),
           ],
@@ -172,7 +185,8 @@ Widget _field(
     ),
     validator:
         validator ??
-        (value) =>
-            (value?.trim().length ?? 0) < min ? 'تحقّق من $label.' : null,
+        (value) => (value?.trim().length ?? 0) < min
+            ? t('تحقّق من $label.', 'Check $label.')
+            : null,
   ),
 );

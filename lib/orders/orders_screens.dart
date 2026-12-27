@@ -1,3 +1,5 @@
+import '../language.dart';
+
 import 'package:flutter/material.dart';
 
 import 'sample_orders.dart';
@@ -16,18 +18,20 @@ class MyOrdersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _OrdersPage<Map<int, BorrowingOrder>>(
-      title: 'طلباتي',
+      title: t('طلباتي', 'My orders'),
       createOrderPage: createOrderPage,
       load: source.fetchOrders,
       content: (orders, reload) {
         if (orders.isEmpty) {
-          return const Center(child: Text('ما عندك طلبات استعارة بعد'));
+          return Center(
+            child: Text(t('ما عندك طلبات استعارة بعد', 'No loans yet')),
+          );
         }
         return ListView(
           children: [
             for (final entry in orders.entries)
               ListTile(
-                title: Text('طلب رقم ${entry.key}'),
+                title: Text(t('طلب رقم ${entry.key}', 'Order #${entry.key}')),
                 subtitle: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: _StatusPill(status: entry.value.status),
@@ -66,14 +70,14 @@ class OrderDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _OrdersPage<BorrowingOrder?>(
-      title: 'تفاصيل الطلب',
+      title: t('تفاصيل الطلب', 'Order details'),
       load: () => source.fetchOrder(orderId),
       content: (order, _) => order == null
-          ? const Center(child: Text('الطلب غير موجود'))
+          ? Center(child: Text(t('الطلب غير موجود', 'Order not found')))
           : ListView(
               children: [
                 ListTile(
-                  title: Text('طلب رقم $orderId'),
+                  title: Text(t('طلب رقم $orderId', 'Order #$orderId')),
                   subtitle: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: _StatusPill(status: order.status),
@@ -83,7 +87,12 @@ class OrderDetailsScreen extends StatelessWidget {
                 for (final book in order.books)
                   ListTile(
                     title: Text(book.title),
-                    subtitle: Text('موعد الإرجاع: ${book.returnDate}'),
+                    subtitle: Text(
+                      t(
+                        'موعد الإرجاع: ${book.returnDate}',
+                        'Due: ${book.returnDate}',
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -162,7 +171,7 @@ class _OrdersPageState<T> extends State<_OrdersPage<T>> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: readingDirection,
       child: FutureBuilder<T>(
         future: _request,
         builder: (context, snapshot) {
@@ -172,7 +181,7 @@ class _OrdersPageState<T> extends State<_OrdersPage<T>> {
               title: Text(widget.title),
               actions: [
                 IconButton(
-                  tooltip: 'تحديث',
+                  tooltip: t('تحديث', 'Refresh'),
                   onPressed: loading ? null : _reload,
                   icon: const Icon(Icons.refresh),
                 ),
@@ -190,24 +199,26 @@ class _OrdersPageState<T> extends State<_OrdersPage<T>> {
                       if (!context.mounted || id == null) return;
                       _reload();
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('تم إنشاء الطلب رقم $id')),
+                        SnackBar(
+                          content: Text(
+                            t('تم إنشاء الطلب رقم $id', 'Order #$id created'),
+                          ),
+                        ),
                       );
                     },
                     icon: const Icon(Icons.add),
-                    label: const Text('طلب جديد'),
+                    label: Text(t('طلب جديد', 'New order')),
                   ),
             body: switch (snapshot) {
-              _ when loading => const Center(
-                child: CircularProgressIndicator(),
-              ),
+              _ when loading => Center(child: CircularProgressIndicator()),
               _ when snapshot.hasError => Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('تعذّر جلب البيانات'),
+                    Text(t('تعذّر جلب البيانات', 'Unable to load data')),
                     TextButton(
                       onPressed: _reload,
-                      child: const Text('إعادة المحاولة'),
+                      child: Text(t('إعادة المحاولة', 'Retry')),
                     ),
                   ],
                 ),
@@ -229,17 +240,17 @@ class OwnerOrdersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _OrdersPage<Map<int, BorrowingOrder>>(
-    title: 'إدارة الطلبات',
+    title: t('إدارة الطلبات', 'Orders'),
     load: store.fetchOrders,
     content: (orders, reload) => orders.isEmpty
-        ? const Center(child: Text('ما في طلبات بعد.'))
+        ? Center(child: Text(t('ما في طلبات بعد.', 'No orders yet.')))
         : ListView(
             children: [
               for (final entry in orders.entries)
                 ListTile(
-                  title: Text('طلب رقم ${entry.key}'),
+                  title: Text(t('طلب رقم ${entry.key}', 'Order #${entry.key}')),
                   subtitle: Text(
-                    '${entry.value.status.label} · ${entry.value.paid ? 'مدفوع' : 'غير مدفوع'}',
+                    '${entry.value.status.label} · ${entry.value.paid ? t('مدفوع', 'Paid') : t('غير مدفوع', 'Unpaid')}',
                   ),
                   onTap: () async {
                     await Navigator.of(context).push<void>(
@@ -264,10 +275,12 @@ class _OwnerOrderDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _OrdersPage<BorrowingOrder?>(
-    title: 'إدارة الطلب رقم $id',
+    title: t('إدارة الطلب رقم $id', 'Manage order #$id'),
     load: () => store.fetchOrder(id),
     content: (order, reload) {
-      if (order == null) return const Center(child: Text('الطلب غير موجود.'));
+      if (order == null) {
+        return Center(child: Text(t('الطلب غير موجود.', 'Order not found.')));
+      }
       final next = switch (order.status) {
         OrderStatus.pending => OrderStatus.preparing,
         OrderStatus.preparing => OrderStatus.shipped,
@@ -277,23 +290,45 @@ class _OwnerOrderDetails extends StatelessWidget {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('حالة الطلب: ${order.status.label}'),
-          Text(order.paid ? 'مدفوع' : 'غير مدفوع'),
-          if (order.location != null) Text('عنوان التسليم: ${order.location}'),
-          if (order.paymentMethod == 'cash') const Text('الدفع عند الاستلام'),
+          Text(
+            t(
+              'حالة الطلب: ${order.status.label}',
+              'Status: ${order.status.label}',
+            ),
+          ),
+          Text(order.paid ? t('مدفوع', 'Paid') : t('غير مدفوع', 'Unpaid')),
+          if (order.location != null)
+            Text(
+              t(
+                'عنوان التسليم: ${order.location}',
+                'Address: ${order.location}',
+              ),
+            ),
+          if (order.paymentMethod == 'cash')
+            Text(t('الدفع عند الاستلام', 'Cash on delivery')),
           for (final book in order.books)
             ListTile(
               title: Text(book.title),
-              subtitle: Text('موعد الإرجاع: ${book.returnDate}'),
+              subtitle: Text(
+                t(
+                  'موعد الإرجاع: ${book.returnDate}',
+                  'Due: ${book.returnDate}',
+                ),
+              ),
             ),
           _OrderAction(
-            label: order.paid ? 'تعيين كغير مدفوع' : 'تعيين كمدفوع',
+            label: order.paid
+                ? t('تعيين كغير مدفوع', 'Mark unpaid')
+                : t('تعيين كمدفوع', 'Mark paid'),
             run: () => store.updateOrder(id, paid: !order.paid),
             reload: reload,
           ),
           if (next != null)
             _OrderAction(
-              label: 'تغيير الحالة إلى «${next.label}»',
+              label: t(
+                'تغيير الحالة إلى «${next.label}»',
+                'Change to ${next.label}',
+              ),
               run: () => store.updateOrder(id, status: next),
               reload: reload,
             ),
@@ -330,7 +365,14 @@ class _OrderActionState extends State<_OrderAction> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذّر تحديث الطلب. جرّب مرة ثانية.')),
+          SnackBar(
+            content: Text(
+              t(
+                'تعذّر تحديث الطلب. جرّب مرة ثانية.',
+                'Update failed. Try again.',
+              ),
+            ),
+          ),
         );
       }
     } finally {
@@ -341,6 +383,6 @@ class _OrderActionState extends State<_OrderAction> {
   @override
   Widget build(BuildContext context) => OutlinedButton(
     onPressed: _busy ? null : _apply,
-    child: Text(_busy ? 'جارٍ التحديث…' : widget.label),
+    child: Text(_busy ? t('جارٍ التحديث…', 'Updating…') : widget.label),
   );
 }

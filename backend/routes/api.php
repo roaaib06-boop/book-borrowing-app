@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\LibraryController;
 use Illuminate\Support\Facades\Route;
 
 // [AUTH] Registration and OTP are public. The session token protects writes.
@@ -20,6 +21,12 @@ Route::get('/books/{book}', [BookController::class, 'show']);
 
 // المسارات المحمية بالتوكن
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/favorites', [LibraryController::class, 'favorites']);
+    Route::put('/favorites/{book}', [LibraryController::class, 'save']);
+    Route::delete('/favorites/{book}', [LibraryController::class, 'remove']);
+    Route::get('/report', [LibraryController::class, 'report']);
+    Route::get('/alerts', [LibraryController::class, 'alerts']);
+
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
     // التصنيفات
