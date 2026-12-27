@@ -1,3 +1,5 @@
+import 'library_style.dart';
+
 import 'package:flutter/material.dart';
 
 import 'catalog_api.dart';
@@ -150,7 +152,7 @@ class _PhoneScreenState extends State<_PhoneScreen> {
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              Text(title, style: Theme.of(context).textTheme.headlineSmall),
+              LibraryBanner(title),
               const SizedBox(height: 8),
               const Text('تجربة محلية. استخدم رقمًا تجريبيًا.'),
               const SizedBox(height: 16),
@@ -273,7 +275,7 @@ class _BookBrowserState extends State<_BookBrowser> {
                       ),
                       for (final book in group.value)
                         ListTile(
-                          leading: const Icon(Icons.menu_book),
+                          leading: BookCover(book.title.hashCode, width: 35),
                           title: Text(book.title),
                           subtitle: Text(
                             widget.availableOnly

@@ -270,7 +270,7 @@ class _LiveCatalogState extends State<_LiveCatalog> {
         if (MediaQuery.sizeOf(context).height > 640)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: _ShelfBanner(
+            child: LibraryBanner(
               savedOnly
                   ? t('المفضلة', 'Favorites')
                   : t('اكتشف كتابك القادم', 'Discover your next read'),
@@ -283,7 +283,7 @@ class _LiveCatalogState extends State<_LiveCatalog> {
               controller: _search,
               hintText: _byCategory
                   ? t('اسم التصنيف', 'Category')
-                  : t('اسم الكتاب', 'Book title'),
+                  : t('عنوان الكتاب أو المؤلف', 'Title or author'),
               onSubmitted: (_) => _refresh(),
               trailing: [
                 IconButton(
@@ -299,7 +299,7 @@ class _LiveCatalogState extends State<_LiveCatalog> {
             spacing: 8,
             children: [
               ChoiceChip(
-                label: Text(t('حسب اسم الكتاب', 'Title or author')),
+                label: Text(t('العنوان أو المؤلف', 'Title or author')),
                 selected: !_byCategory,
                 onSelected: (_) {
                   _byCategory = false;
@@ -334,58 +334,66 @@ class _LiveCatalogState extends State<_LiveCatalog> {
               for (final book in books) {
                 (groups[_category(book)] ??= []).add(book);
               }
+
               return ListView(
-                padding: const EdgeInsets.only(bottom: 80),
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 100),
                 children: [
                   for (final group in groups.entries) ...[
-                    ListTile(
-                      title: Text(
-                        group.key,
-                        style: Theme.of(context).textTheme.titleMedium,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.auto_stories_outlined,
+                            size: 20,
+                            color: brass,
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(group.key, style: editorial(21)),
+                          ),
+                          const SizedBox(width: 12),
+                          const Expanded(child: Divider()),
+                        ],
                       ),
                     ),
-                    for (final book in group.value)
-                      Card(
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 5,
-                        ),
-                        color: Colors.white,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 12,
-                            horizontal: 14,
-                          ),
-                          leading: _Cover(book, width: 40),
-                          title: Text(
-                            book['title'] as String,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          trailing: IconButton(
-                            tooltip: t('المفضلة', 'Favorites'),
-                            onPressed: changing.contains(book['id'])
-                                ? null
-                                : () => toggle(book['id']),
-                            icon: Icon(
-                              saved.contains(book['id'])
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
-                              color: const Color(0xffae4631),
-                            ),
-                          ),
-                          subtitle: Text(book['author'] as String),
-                          onTap: () => Navigator.of(context).push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => _LiveBookDetails(
-                                saved: saved.contains(book['id']),
-                                toggle: () => toggle(book['id']),
-                                api: widget.api,
-                                id: book['id'] as int,
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final columns = (box.maxWidth / 150).floor().clamp(
+                          1,
+                          5,
+                        );
+                        final width =
+                            (box.maxWidth - 12 * (columns - 1)) / columns;
+                        return Wrap(
+                          spacing: 12,
+                          runSpacing: 14,
+                          children: [
+                            for (final book in group.value)
+                              SizedBox(
+                                width: width,
+                                child: _BookTile(
+                                  book: book,
+                                  favorite: saved.contains(book['id']),
+                                  onSave: changing.contains(book['id'])
+                                      ? null
+                                      : () => toggle(book['id']),
+                                  open: () => Navigator.of(context).push<void>(
+                                    MaterialPageRoute(
+                                      builder: (_) => _LiveBookDetails(
+                                        saved: saved.contains(book['id']),
+                                        toggle: () => toggle(book['id']),
+                                        api: widget.api,
+                                        id: book['id'] as int,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                        ),
-                      ),
+                          ],
+                        );
+                      },
+                    ),
                   ],
                 ],
               );
@@ -458,7 +466,14 @@ class _LiveBookDetailsState extends State<_LiveBookDetails> {
         show: (book) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Center(child: _Cover(book, width: 140)),
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: parchment,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Center(child: BookCover(book['id'] as int, width: 140)),
+            ),
             const SizedBox(height: 24),
             Text(
               book['title'] as String,
@@ -478,6 +493,81 @@ class _LiveBookDetailsState extends State<_LiveBookDetails> {
             Text(book['description'] as String? ?? ''),
           ],
         ),
+      ),
+    ),
+  );
+}
+
+class _BookTile extends StatelessWidget {
+  const _BookTile({
+    required this.book,
+    required this.favorite,
+    required this.onSave,
+    required this.open,
+  });
+  final Json book;
+  final bool favorite;
+  final VoidCallback? onSave;
+  final VoidCallback open;
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: open,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Stack(
+            children: [
+              Ink(
+                color: parchment,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Center(child: BookCover(book['id'] as int, width: 83)),
+                ),
+              ),
+              PositionedDirectional(
+                top: 0,
+                end: 0,
+                child: IconButton(
+                  tooltip: t('المفضلة', 'Favorites'),
+                  onPressed: onSave,
+                  icon: CircleAvatar(
+                    radius: 15,
+                    backgroundColor: paper,
+                    child: Icon(
+                      favorite ? Icons.favorite : Icons.favorite_border,
+                      color: favorite ? const Color(0xff974832) : olive,
+                      size: 18,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  book['title'] as String,
+                  style: editorial(18),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  book['author'] as String,
+                  style: const TextStyle(color: Color(0xff715e4b)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     ),
   );

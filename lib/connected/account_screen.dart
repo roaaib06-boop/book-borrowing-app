@@ -65,6 +65,8 @@ class _AccountScreenState extends State<_AccountScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
+      leading: const Icon(Icons.auto_stories_outlined),
+      titleSpacing: 0,
       actions: [const _LanguageSwitch()],
       title: Text(t('مكتبة الاستعارة', 'Lending library')),
     ),
@@ -74,7 +76,7 @@ class _AccountScreenState extends State<_AccountScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            _ShelfBanner(
+            LibraryBanner(
               _awaitingCode
                   ? t('التحقق من الرقم', 'Verify phone')
                   : _registering
