@@ -1,5 +1,6 @@
 import '../language.dart';
 
+// [F2] حالات الطلب
 enum OrderStatus {
   pending('بانتظار التحضير'),
   preparing('قيد التحضير'),
@@ -14,15 +15,23 @@ enum OrderStatus {
   final String _arabic;
 }
 
+// [F2] بيانات الكتاب المستعار
 class BorrowedBook {
-  const BorrowedBook(this.title, this.returnDate, {this.catalogId});
+  const BorrowedBook(
+    this.title,
+    this.returnDate, {
+    this.catalogId,
+    this.quantity = 1,
+  });
 
   final int? catalogId;
+  final int quantity;
 
   final String title;
   final String returnDate;
 }
 
+// [F2] بيانات طلب الاستعارة
 class BorrowingOrder {
   const BorrowingOrder(
     this.status,
@@ -41,6 +50,7 @@ class BorrowingOrder {
 }
 
 // Temporary local data until the team agrees on the server response format.
+// [F2] طلبات تجريبية محلية
 const _sampleOrders = <int, BorrowingOrder>{
   101: BorrowingOrder(OrderStatus.preparing, [
     BorrowedBook('الأمير الصغير', '2026-12-10'),
@@ -51,6 +61,7 @@ const _sampleOrders = <int, BorrowingOrder>{
   ]),
 };
 
+// [F2] مصدر قراءة الطلبات
 abstract interface class OrdersSource {
   Future<Map<int, BorrowingOrder>> fetchOrders();
   Future<BorrowingOrder?> fetchOrder(int orderId);

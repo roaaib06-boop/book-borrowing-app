@@ -6,7 +6,7 @@ void main() {
   testWidgets('adds a book, registers, logs out and logs back in', (
     tester,
   ) async {
-    await tester.pumpWidget(const MainApp());
+    await tester.pumpWidget(const MainApp(demo: true));
     await tester.tap(find.text('تجربة واجهة صاحب المكتبة'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('إضافة كتاب'));

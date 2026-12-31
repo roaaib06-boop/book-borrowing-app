@@ -20,25 +20,44 @@ class _AccountScreenState extends State<_AccountScreen> {
   bool _awaitingCode = false;
   bool _busy = false;
   String? _error;
+  Timer? _timer;
+  int _remaining = 0;
+  void _startTimer() {
+    _timer?.cancel();
+    _remaining = 60;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || _remaining <= 1) timer.cancel();
+      if (mounted) setState(() => _remaining--);
+    });
+  }
 
   @override
   void dispose() {
+    _timer?.cancel();
     for (final controller in [_phone, _name, _password, _code]) {
       controller.dispose();
     }
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (_busy || !_form.currentState!.validate()) return;
+  Future<void> _submit({bool resend = false}) async {
+    if (_busy || (!resend && !_form.currentState!.validate())) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
       final phone = _phone.text.trim();
-      if (_awaitingCode) {
-        await widget.api.verifyCode(phone, _code.text.trim());
+      if (_awaitingCode && !resend) {
+        final code = _code.text.trim().replaceAllMapped(
+          RegExp('[٠-٩۰-۹]'),
+          (m) => (m[0]!.codeUnitAt(0) % 16).toString(),
+        );
+        if (!RegExp(r'^\d{5}$').hasMatch(code)) {
+          setState(() => _error = t('أدخل خمسة أرقام.', 'Enter five digits.'));
+          return;
+        }
+        await widget.api.verifyCode(phone, code);
         if (mounted) widget.signedIn();
         return;
       }
@@ -47,14 +66,15 @@ class _AccountScreenState extends State<_AccountScreen> {
       } else {
         await widget.api.requestCode(phone);
       }
-      if (mounted) setState(() => _awaitingCode = true);
+      if (mounted) {
+        _code.clear();
+        _startTimer();
+        setState(() => _awaitingCode = true);
+      }
     } catch (error) {
       if (mounted) {
         setState(() {
           _error = _errorText(error);
-          if (_registering && error is ApiFailure && error.status == 502) {
-            _registering = false;
-          }
         });
       }
     } finally {
@@ -104,7 +124,7 @@ class _AccountScreenState extends State<_AccountScreen> {
                 _password,
                 t('كلمة المرور', 'Password'),
                 password: true,
-                min: 6,
+                min: 8,
               ),
             ],
             _field(
@@ -120,7 +140,25 @@ class _AccountScreenState extends State<_AccountScreen> {
                 t('رمز التحقق', 'Verification code'),
                 keyboard: TextInputType.number,
               ),
-            if (_error != null) Text(_error!),
+            if (_awaitingCode)
+              TextButton(
+                onPressed: _busy || _remaining > 0
+                    ? null
+                    : () => _submit(resend: true),
+                child: Text(
+                  _remaining > 0
+                      ? t(
+                          'إعادة الإرسال بعد $_remaining',
+                          'Resend in $_remaining',
+                        )
+                      : t('إعادة الإرسال', 'Resend code'),
+                ),
+              ),
+            if (_error != null)
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _busy ? null : _submit,
@@ -139,6 +177,7 @@ class _AccountScreenState extends State<_AccountScreen> {
                   ? null
                   : () => setState(() {
                       if (_awaitingCode) {
+                        _timer?.cancel();
                         _awaitingCode = false;
                         _registering = false;
                         _code.clear();

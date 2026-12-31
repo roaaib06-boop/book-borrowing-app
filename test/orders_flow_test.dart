@@ -63,7 +63,7 @@ void main() {
   testWidgets('opens each order with its own books and return dates', (
     tester,
   ) async {
-    await tester.pumpWidget(const MainApp());
+    await tester.pumpWidget(const MainApp(demo: true));
     await tester.pumpAndSettle();
     await openOrdersDemo(tester);
     await tester.pumpAndSettle();

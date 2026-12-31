@@ -8,7 +8,7 @@ void main() {
   testWidgets('requires a date for every book and shows the submitted order', (
     tester,
   ) async {
-    await tester.pumpWidget(const MainApp());
+    await tester.pumpWidget(const MainApp(demo: true));
     await tester.pumpAndSettle();
     await openOrdersDemo(tester);
     await tester.pumpAndSettle();

@@ -8,7 +8,7 @@ void main() {
   testWidgets(
     'searches books as either role and follows owner and borrower updates',
     (tester) async {
-      await tester.pumpWidget(const MainApp());
+      await tester.pumpWidget(const MainApp(demo: true));
       await tester.tap(find.text('تجربة واجهة صاحب المكتبة'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'خيال علمي');

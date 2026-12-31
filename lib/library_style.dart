@@ -163,6 +163,7 @@ class LibraryBanner extends StatelessWidget {
 }
 
 // Four original decorative bindings on a single sheet. Titles come from the catalog.
+// [F2] تصميم غلاف الكتاب
 class BookCover extends StatelessWidget {
   const BookCover(this.id, {super.key, required this.width});
   final int id;

@@ -6,7 +6,6 @@ import 'library_style.dart';
 import 'package:flutter/material.dart';
 
 import 'lending_api.dart';
-import 'orders/create_order_screen.dart';
 import 'orders/connected_orders_source.dart';
 import 'orders/orders_screens.dart';
 
@@ -33,6 +32,7 @@ class _ConnectedLibraryState extends State<ConnectedLibrary> {
   Widget build(BuildContext context) => Directionality(
     textDirection: readingDirection,
     child: _signedIn
+        // [F2] فتح الفهرس بعد الدخول
         ? _LiveCatalog(
             api: widget.api,
             signedOut: () => setState(() => _signedIn = false),
@@ -54,6 +54,14 @@ String _errorText(Object error) {
             ? "Check your input."
             : error.message ??
                   t('تحقّق من البيانات المدخلة.', 'Check your input.'),
+      429 => t(
+        'انتظر قليلاً قبل المحاولة مجدداً.',
+        'Please wait before retrying.',
+      ),
+      409 => t(
+        'تغيرت السلة. راجع الكميات والأسعار.',
+        'Cart changed. Check stock and prices.',
+      ),
       502 => t('الخادم ما قدر يرسل رمز التحقق.', 'Could not send the code.'),
       _ => t('الخادم ما قدر يكمل العملية.', 'Request failed.'),
     };

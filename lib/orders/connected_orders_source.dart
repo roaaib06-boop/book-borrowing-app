@@ -8,11 +8,13 @@ class ConnectedOrdersSource implements ManagedOrdersSource {
   final LendingApi api;
 
   @override
+  // [F2] فهرسة الطلبات بأرقامها
   Future<Map<int, BorrowingOrder>> fetchOrders() async => {
     for (final order in await api.orders()) order['id'] as int: _decode(order),
   };
 
   @override
+  // [F2] اختيار الطلب من القائمة
   Future<BorrowingOrder?> fetchOrder(int orderId) async =>
       (await fetchOrders())[orderId];
 
@@ -25,7 +27,7 @@ class ConnectedOrdersSource implements ManagedOrdersSource {
       for (final book in books)
         {
           'book_id': book.catalogId ?? (throw StateError('Missing catalog ID')),
-          'quantity': 1,
+          'quantity': book.quantity,
           'return_date': book.returnDate,
         },
     ],
@@ -46,6 +48,7 @@ class ConnectedOrdersSource implements ManagedOrdersSource {
     if (paid != null) await api.setPaymentStatus(id, paid);
   }
 
+  // [F2] تحويل بيانات الطلب وحالته
   BorrowingOrder _decode(Json order) => BorrowingOrder(
     switch (order['status']) {
       'pending' => OrderStatus.pending,
@@ -55,15 +58,19 @@ class ConnectedOrdersSource implements ManagedOrdersSource {
       _ => throw const FormatException('Unknown order status'),
     },
     [
+      // [F2] قراءة مواعيد الإرجاع
       for (final item in (order['items'] as List).cast<Json>())
         BorrowedBook(
           (item['book'] as Json?)?['title'] as String? ??
               t('كتاب رقم ${item['book_id']}', 'Book #${item['book_id']}'),
           (item['return_date'] as String).split('T').first,
           catalogId: item['book_id'] as int,
+          quantity: item['quantity'] as int? ?? 1,
         ),
     ],
+    // [F2] قراءة حالة الدفع
     paid: order['payment_status'] == 'paid',
+    // [F2] قراءة عنوان التسليم وطريقة الدفع
     location: order['delivery_address'] as String?,
     paymentMethod: order['payment_info'] as String?,
   );

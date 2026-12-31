@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'sample_orders.dart';
 
 // [ORDERS] Borrower list and navigation to a specific order.
+// [F2] قائمة طلباتي
 class MyOrdersScreen extends StatelessWidget {
   const MyOrdersScreen({
     super.key,
@@ -22,12 +23,14 @@ class MyOrdersScreen extends StatelessWidget {
       createOrderPage: createOrderPage,
       load: source.fetchOrders,
       content: (orders, reload) {
+        // [F2] قائمة الطلبات الفارغة
         if (orders.isEmpty) {
           return Center(
             child: Text(t('ما عندك طلبات استعارة بعد', 'No loans yet')),
           );
         }
         return ListView(
+          // [F2] عرض رقم كل طلب وحالته
           children: [
             for (final entry in orders.entries)
               ListTile(
@@ -37,6 +40,7 @@ class MyOrdersScreen extends StatelessWidget {
                   child: _StatusPill(status: entry.value.status),
                 ),
                 trailing: const Icon(Icons.chevron_left),
+                // [F2] فتح تفاصيل الطلب
                 onTap: () async {
                   await Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
@@ -46,6 +50,7 @@ class MyOrdersScreen extends StatelessWidget {
                       ),
                     ),
                   );
+                  // [F2] تحديث القائمة بعد الرجوع
                   reload();
                 },
               ),
@@ -57,6 +62,7 @@ class MyOrdersScreen extends StatelessWidget {
 }
 
 // [RECEIPT] Borrowers view the status set by the library.
+// [F2] متابعة حالة الطلب
 class OrderDetailsScreen extends StatelessWidget {
   const OrderDetailsScreen({
     super.key,
@@ -71,7 +77,9 @@ class OrderDetailsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return _OrdersPage<BorrowingOrder?>(
       title: t('تفاصيل الطلب', 'Order details'),
+      // [F2] جلب الطلب برقمه
       load: () => source.fetchOrder(orderId),
+      // [F2] الطلب غير موجود
       content: (order, _) => order == null
           ? Center(child: Text(t('الطلب غير موجود', 'Order not found')))
           : ListView(
@@ -79,14 +87,21 @@ class OrderDetailsScreen extends StatelessWidget {
                 ListTile(
                   title: Text(t('طلب رقم $orderId', 'Order #$orderId')),
                   subtitle: Align(
+                    // [F2] عرض حالة الطلب للمستعير
                     alignment: AlignmentDirectional.centerStart,
                     child: _StatusPill(status: order.status),
                   ),
                 ),
                 const Divider(),
+                // [F2] موعد إرجاع كل كتاب
                 for (final book in order.books)
                   ListTile(
-                    title: Text(book.title),
+                    // [F2] اسم الكتاب المستعار
+                    title: Text(
+                      book.quantity > 1
+                          ? '${book.title} × ${book.quantity}'
+                          : book.title,
+                    ),
                     subtitle: Text(
                       t(
                         'موعد الإرجاع: ${book.returnDate}',
@@ -100,6 +115,7 @@ class OrderDetailsScreen extends StatelessWidget {
   }
 }
 
+// [F2] لون الحالة واسمها
 class _StatusPill extends StatelessWidget {
   const _StatusPill({required this.status});
 
@@ -133,6 +149,7 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
+// [F2] قالب شاشات الطلبات
 class _OrdersPage<T> extends StatefulWidget {
   const _OrdersPage({
     required this.title,
@@ -159,6 +176,7 @@ class _OrdersPageState<T> extends State<_OrdersPage<T>> {
     _request = Future.sync(widget.load);
   }
 
+  // [F2] إعادة تحميل الطلبات
   void _reload() {
     if (!mounted) return;
 
@@ -182,6 +200,7 @@ class _OrdersPageState<T> extends State<_OrdersPage<T>> {
               actions: [
                 IconButton(
                   tooltip: t('تحديث', 'Refresh'),
+                  // [F2] زر التحديث اليدوي
                   onPressed: loading ? null : _reload,
                   icon: const Icon(Icons.refresh),
                 ),
@@ -211,12 +230,14 @@ class _OrdersPageState<T> extends State<_OrdersPage<T>> {
                   ),
             body: switch (snapshot) {
               _ when loading => Center(child: CircularProgressIndicator()),
+              // [F2] خطأ جلب الطلبات
               _ when snapshot.hasError => Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(t('تعذّر جلب البيانات', 'Unable to load data')),
                     TextButton(
+                      // [F2] إعادة المحاولة بعد الخطأ
                       onPressed: _reload,
                       child: Text(t('إعادة المحاولة', 'Retry')),
                     ),
@@ -308,7 +329,11 @@ class _OwnerOrderDetails extends StatelessWidget {
             Text(t('الدفع عند الاستلام', 'Cash on delivery')),
           for (final book in order.books)
             ListTile(
-              title: Text(book.title),
+              title: Text(
+                book.quantity > 1
+                    ? '${book.title} × ${book.quantity}'
+                    : book.title,
+              ),
               subtitle: Text(
                 t(
                   'موعد الإرجاع: ${book.returnDate}',

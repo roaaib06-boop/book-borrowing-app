@@ -77,9 +77,9 @@ void main() {
     expect(find.text('رحلة إلى القمر'), findsOneWidget);
     await tester.tap(find.text('EN'));
     await tester.pumpAndSettle();
-    expect(find.text('New order'), findsOneWidget);
+    expect(find.text('Cart'), findsOneWidget);
     expect(
-      Directionality.of(tester.element(find.text('New order'))),
+      Directionality.of(tester.element(find.text('Cart'))),
       TextDirection.ltr,
     );
     await tester.tap(find.byIcon(Icons.bar_chart));

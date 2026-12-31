@@ -1,6 +1,7 @@
 part of '../connected_library.dart';
 
 // Shared loading, retry, and error state for server screens.
+// [F2] انتظار البيانات وعرضها
 class _Load<T> extends StatelessWidget {
   const _Load({
     required this.future,
@@ -29,9 +30,11 @@ class _Load<T> extends StatelessWidget {
   Widget build(BuildContext context) => FutureBuilder<T>(
     future: future,
     builder: (context, snapshot) {
+      // [F2] مؤشر التحميل
       if (snapshot.connectionState != ConnectionState.done) {
         return _pending(Center(child: CircularProgressIndicator()));
       }
+      // [F2] خطأ التحميل وإعادة المحاولة
       if (snapshot.hasError) {
         return _pending(
           Center(
@@ -50,6 +53,7 @@ class _Load<T> extends StatelessWidget {
           ),
         );
       }
+      // [F2] عرض البيانات بعد نجاح الجلب
       return show(snapshot.requireData);
     },
   );

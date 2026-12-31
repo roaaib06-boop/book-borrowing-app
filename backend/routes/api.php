@@ -8,6 +8,20 @@ use App\Http\Controllers\Api\LibraryController;
 use App\Http\Controllers\Api\CartController;
 use Illuminate\Support\Facades\Route;
 
+// Presentation uses a separate database, a local-only flag and non-dialable sample accounts.
+if (config('app.showcase')) {
+    Route::post('/showcase/{role}', function (\Illuminate\Http\Request $request, string $role) {
+        abort_unless(app()->environment('local') && in_array($request->ip(), ['127.0.0.1', '::1'], true)
+            && in_array($request->getHost(), ['127.0.0.1', 'localhost'], true)
+            && \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'sqlite'
+            && \Illuminate\Support\Facades\DB::connection()->getDatabaseName() === database_path('showcase.sqlite'), 404);
+        $phone = $role === 'owner' ? 'showcase-library' : 'showcase-reader';
+        $user = \App\Models\User::where('phone', $phone)->where('role', $role)->firstOrFail();
+        $token = $user->createToken('laptop-presentation', ['*'], now()->addHours(2))->plainTextToken;
+        return response()->json(['token' => $token, 'user' => $user]);
+    })->whereIn('role', ['owner', 'borrower'])->middleware('throttle:10,1');
+}
+
 // [AUTH] Registration and OTP are public. The session token protects writes.
 // المصادقة
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:12,1');
@@ -22,6 +36,7 @@ Route::get('/books/{book}', [BookController::class, 'show']);
 
 // المسارات المحمية بالتوكن
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/auth/me', fn (\Illuminate\Http\Request $request) => ['user' => $request->user()]);
     Route::patch('/auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:6,1');
     Route::get('/inventory', [BookController::class, 'inventory']);
     Route::get('/cart', [CartController::class, 'index']);

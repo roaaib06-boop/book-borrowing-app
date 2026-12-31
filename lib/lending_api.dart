@@ -20,6 +20,52 @@ class LendingApi {
   final Uri baseUrl;
   String? _token;
   bool isOwner = false;
+  bool needsPassword = false;
+
+  Future<void> changePassword(
+    String current,
+    String password,
+    String repeat,
+  ) async {
+    await _request(
+      'PATCH',
+      'auth/password',
+      body: {
+        if (!needsPassword) 'current_password': current,
+        'password': password,
+        'password_confirmation': repeat,
+      },
+    );
+    needsPassword = false;
+  }
+
+  Future<List<Json>> cart() async =>
+      ((await _request('GET', 'cart'))['items'] as List).cast<Json>();
+  Future<void> updateCart(int id, int quantity, String date) async {
+    if (quantity == 0) {
+      await _request('DELETE', 'cart/$id');
+    } else {
+      await _request(
+        'PUT',
+        'cart/$id',
+        body: {'quantity': quantity, 'return_date': date},
+      );
+    }
+  }
+
+  Future<List<int>> checkout(List<Json> items, String address) async {
+    final data = await _request(
+      'POST',
+      'orders',
+      body: {
+        'from_cart': true,
+        'items': items,
+        'delivery_address': address,
+        'payment_info': 'cash',
+      },
+    );
+    return (data['order_ids'] as List).cast<int>();
+  }
 
   // [HTTP] Encode the request, attach the session token, and decode Laravel's JSON.
   Future<Json> _request(
@@ -33,8 +79,10 @@ class LendingApi {
         .replace(queryParameters: query);
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
     try {
+      // [F2] فتح الاتصال بالخادم
       final request = await client.openUrl(method, endpoint);
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      // [F2] إرفاق رمز الجلسة
       if (_token case final token?) {
         request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
       }
@@ -43,13 +91,15 @@ class LendingApi {
         request.write(jsonEncode(body));
       }
       final response = await request.close().timeout(
-        const Duration(seconds: 10),
+        const Duration(seconds: 17),
       );
       final content = await utf8.decoder
           .bind(response)
           .join()
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 17));
+      // [F2] تحويل رد الخادم من JSON
       final data = jsonDecode(content) as Json;
+      // [F2] التحقق من نجاح الطلب
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw ApiFailure(response.statusCode, data['message'] as String?);
       }
@@ -83,6 +133,7 @@ class LendingApi {
       'auth/verify-otp',
       body: {'phone': phone, 'code': code},
     );
+    needsPassword = (data['user'] as Json)['needs_password'] == true;
     isOwner = (data['user'] as Json)['role'] == 'owner';
     _token = data['token'] as String;
   }
@@ -98,10 +149,12 @@ class LendingApi {
   }
 
   // [BOOKS] Catalog search, category filter, and book details.
+  // [F2] إرسال معايير البحث
   Future<List<Json>> books(String search, {required bool byCategory}) async {
     final data = await _request(
       'GET',
       'books',
+      // [F2] اختيار معيار البحث أو جلب الكل
       query: search.isEmpty
           ? null
           : {(byCategory ? 'category' : 'search'): search},
@@ -109,9 +162,11 @@ class LendingApi {
     return (data['books'] as List).cast<Json>();
   }
 
+  // [F2] جلب المفضلة
   Future<List<Json>> favorites() async =>
       ((await _request('GET', 'favorites'))['books'] as List).cast<Json>();
 
+  // [F2] حفظ الكتاب أو إزالته من المفضلة
   Future<void> favorite(int id, bool saved) async {
     await _request(saved ? 'PUT' : 'DELETE', 'favorites/$id');
   }
@@ -126,6 +181,7 @@ class LendingApi {
     },
   );
 
+  // [F2] جلب تفاصيل الكتاب
   Future<Json> book(int id) async =>
       (await _request('GET', 'books/$id'))['book'] as Json;
 
@@ -134,6 +190,7 @@ class LendingApi {
           .cast<Json>();
 
   // [ORDERS] List and submit borrowing requests for the signed-in user.
+  // [F2] جلب طلبات الحساب
   Future<List<Json>> orders() async =>
       ((await _request('GET', 'orders'))['orders'] as List).cast<Json>();
 

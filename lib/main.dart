@@ -18,17 +18,21 @@ void main() {
 }
 
 class MainApp extends StatefulWidget {
-  const MainApp({super.key});
+  const MainApp({super.key, this.demo = false});
+  final bool demo;
 
   @override
   State<MainApp> createState() => _MainAppState();
 }
 
-// [STARTUP] BOOK_LENDING_API_URL selects the Laravel app or the local demo.
+// [STARTUP] The app uses Laravel by default. Only explicit test fixtures use demo mode.
 class _MainAppState extends State<MainApp> {
   final _orders = DemoOrderStore();
-  static const _apiUrl = String.fromEnvironment('BOOK_LENDING_API_URL');
-  late final LendingApi? _api = _apiUrl.isEmpty
+  static const _apiUrl = String.fromEnvironment(
+    'BOOK_LENDING_API_URL',
+    defaultValue: 'http://10.0.2.2:8137',
+  );
+  late final LendingApi? _api = widget.demo
       ? null
       : LendingApi(Uri.parse(_apiUrl));
 

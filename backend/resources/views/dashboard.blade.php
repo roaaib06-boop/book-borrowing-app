@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#153f37">
   <title>وَرَق · إدارة المكتبة</title>
   <link rel="stylesheet" href="/dashboard.css">
+  <script src="/shared.js" defer></script>
   <script src="/dashboard.js" defer></script>
 </head>
 <body>
@@ -30,6 +31,10 @@
     <span id="loginError" class="error" role="alert"></span>
     <button id="submitLogin">إرسال رمز الدخول</button>
     <div class="row" id="retries" hidden><button type="button" class="light" id="resend">إعادة الإرسال</button><button type="button" class="link" id="editPhone">تغيير الرقم</button></div>
+    @if(config('app.showcase'))
+      <button type="button" class="light" id="showcaseOwner">عرض محلي بحساب المكتبة التجريبي</button>
+    @endif
+    <a class="link" href="/">العودة إلى الرفوف</a>
   </form>
 </main>
 <div id="workspace" hidden>
