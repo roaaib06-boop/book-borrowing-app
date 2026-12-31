@@ -1,8 +1,14 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
+use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Promote only an existing verified account from the server console.
+Artisan::command('library:owner {phone}', function () {
+    $user = User::where('phone', $this->argument('phone'))->whereNotNull('phone_verified_at')->firstOrFail();
+    if ($this->confirm('Grant owner access to '.$user->name.'?')) {
+        $user->update(['role' => 'owner']);
+        $user->tokens()->delete();
+        $this->info('Access updated. Sign in again.');
+    }
+});

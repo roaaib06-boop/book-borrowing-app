@@ -17,6 +17,7 @@ class CategoryController extends Controller
 
     public function store(Request $request)
     {
+        abort_unless($request->user()->role === 'owner', 403);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100', 'unique:categories,name'],
         ]);

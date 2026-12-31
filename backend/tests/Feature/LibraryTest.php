@@ -16,7 +16,7 @@ class LibraryTest extends TestCase
         $owner = User::create(['role'=>'owner','name'=>'A','phone'=>'10000000','password'=>'dummy123']);
         $reader = User::create(['role'=>'borrower','name'=>'B','phone'=>'20000000','password'=>'dummy123']);
         $other = User::create(['role'=>'owner','name'=>'C','phone'=>'30000000','password'=>'dummy123']);
-        $category = DB::table('categories')->insertGetId(['name'=>'History']);
+        $category = DB::table('categories')->where('name', 'History')->value('id');
         foreach ([$owner,$other] as $user) {
             DB::table('books')->insert(['owner_id'=>$user->id,'category_id'=>$category,'title'=>'Book','author'=>'A','quantity'=>5]);
         }

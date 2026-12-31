@@ -28,6 +28,7 @@ class User extends Authenticatable
     {
         return [
             'phone_verified_at' => 'datetime',
+            'needs_password' => 'boolean',
             'password' => 'hashed',
         ];
     }

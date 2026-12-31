@@ -5,13 +5,14 @@ use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\LibraryController;
+use App\Http\Controllers\Api\CartController;
 use Illuminate\Support\Facades\Route;
 
 // [AUTH] Registration and OTP are public. The session token protects writes.
 // المصادقة
-Route::post('/auth/register', [AuthController::class, 'register']);
-Route::post('/auth/request-otp', [AuthController::class, 'requestOtp']);
-Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp']);
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:12,1');
+Route::post('/auth/request-otp', [AuthController::class, 'requestOtp'])->middleware('throttle:12,1');
+Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:12,1');
 
 // [BOOKS] Public reads for the catalog, search, categories, and details.
 // التصنيفات والكتب (عرض، بحث، فلترة، تفاصيل)
@@ -21,6 +22,12 @@ Route::get('/books/{book}', [BookController::class, 'show']);
 
 // المسارات المحمية بالتوكن
 Route::middleware('auth:sanctum')->group(function () {
+    Route::patch('/auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:6,1');
+    Route::get('/inventory', [BookController::class, 'inventory']);
+    Route::get('/cart', [CartController::class, 'index']);
+    Route::put('/cart/{book}', [CartController::class, 'put']);
+    Route::delete('/cart/{book}', [CartController::class, 'remove'])->whereNumber('book');
+
     Route::get('/favorites', [LibraryController::class, 'favorites']);
     Route::put('/favorites/{book}', [LibraryController::class, 'save']);
     Route::delete('/favorites/{book}', [LibraryController::class, 'remove']);

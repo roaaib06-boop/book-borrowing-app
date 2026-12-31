@@ -23,7 +23,7 @@ class OrderController extends Controller
                 ->latest()
                 ->get();
         } else {
-            $orders = Order::with(['items.book.category', 'items.book.owner:id,name,phone'])
+            $orders = Order::with(['items.book.category', 'items.book.owner:id,name'])
                 ->where('borrower_id', $user->id)
                 ->latest()
                 ->get();
@@ -34,56 +34,63 @@ class OrderController extends Controller
         ]);
     }
 
-    // [ORDERS] Save delivery, payment information, and a return date for each item.
+    // [CART] Ship and charge each library independently, in one atomic checkout.
     public function store(Request $request)
     {
+        abort_unless($request->user()->role === 'borrower', 403);
         $data = $request->validate([
             'delivery_address' => ['required', 'string', 'max:500'],
             'payment_info' => ['required', 'string', 'max:500'],
-            'items'               => ['required', 'array', 'min:1'],
-            'items.*.book_id'     => ['required', 'distinct', 'exists:books,id'],
-            'items.*.quantity'    => ['nullable', 'integer', 'min:1'],
-            'items.*.return_date' => ['required', 'date', 'after_or_equal:today'],
+            'from_cart' => ['sometimes', 'boolean'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.book_id' => ['required', 'integer', 'distinct', 'exists:books,id'],
+            'items.*.quantity' => ['sometimes', 'integer', 'min:1'],
+            'items.*.unit_price' => ['sometimes', 'numeric', 'min:0'],
+            'items.*.return_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
         ]);
 
-        try {
-            $order = DB::transaction(function () use ($request, $data) {
+        $orders = DB::transaction(function () use ($request, $data) {
+            $reader = $request->user()->id;
+            $items = collect($data['items'])->keyBy('book_id');
+            $books = Book::whereIn('id', $items->keys())->orderBy('id')->lockForUpdate()->get();
+            abort_unless($books->count() === $items->count(), 422, 'تغيّرت الكتب المتوفرة. حدّث السلة.');
+            $fromCart = $data['from_cart'] ?? false;
+            if ($fromCart) {
+                $cart = DB::table('cart_items')->where('user_id', $reader)->whereIn('book_id', $items->keys());
+                $lines = (clone $cart)->orderBy('book_id')->lockForUpdate()->get()->keyBy('book_id');
+            }
+
+            $orders = [];
+            foreach ($books->groupBy('owner_id') as $group) {
                 $order = Order::create([
-                    'borrower_id'    => $request->user()->id,
-                    'delivery_address' => $data['delivery_address'],
-                    'payment_info' => $data['payment_info'],
-                    'status'         => 'pending',
-                    'payment_status' => 'unpaid',
+                    'borrower_id' => $reader, 'delivery_address' => $data['delivery_address'],
+                    'payment_info' => $data['payment_info'], 'status' => 'pending', 'payment_status' => 'unpaid',
                 ]);
-
-                foreach ($data['items'] as $item) {
-                    $qty = $item['quantity'] ?? 1;
-                    $book = Book::lockForUpdate()->findOrFail($item['book_id']);
-
-                    if ($book->quantity < $qty) {
-                        throw new \RuntimeException("الكمية المطلوبة غير متوفرة للكتاب: {$book->title}");
+                foreach ($group as $book) {
+                    $item = $items[$book->id];
+                    $qty = (int) ($item['quantity'] ?? 1);
+                    abort_if($qty > $book->quantity, 422, "الكمية غير كافية لكتاب {$book->title}.");
+                    if ($fromCart) {
+                        $line = $lines->get($book->id);
+                        abort_if(!$line || $line->quantity != $qty || $line->return_date !== $item['return_date']
+                            || !isset($item['unit_price']) || (float) $item['unit_price'] !== (float) $book->price,
+                            409, 'تغيّرت السلة أو الأسعار. حدّث السلة وراجع الطلب.');
                     }
-
                     $order->items()->create([
-                        'book_id'     => $book->id,
-                        'quantity'    => $qty,
-                        'return_date' => $item['return_date'],
+                        'book_id' => $book->id, 'quantity' => $qty,
+                        'unit_price' => $book->price, 'return_date' => $item['return_date'],
                     ]);
-
                 }
+                $orders[] = $order->load('items.book.category');
+            }
+            if ($fromCart) {
+                abort_unless($cart->delete() === $items->count(), 409, 'تغيّرت السلة.');
+            }
+            return $orders;
+        });
 
-                return $order->load(['items.book.category']);
-            });
-
-            return response()->json([
-                'message' => 'تم إنشاء طلب الاستعارة',
-                'order'   => $order,
-            ], 201);
-        } catch (\RuntimeException $e) {
-            return response()->json([
-                'message' => $e->getMessage(),
-            ], 422);
-        }
+        return response()->json(['message' => 'تم إنشاء الطلب', 'order' => $orders[0],
+            'order_ids' => array_column($orders, 'id')], 201);
     }
 
     public function update(Request $request, Order $order)
@@ -126,7 +133,9 @@ class OrderController extends Controller
                 ]);
                 $order->items()->delete();
 
-                // إضافة العناصر الجديدة وخصم كمياتها
+                // لا يمكن دمج كتب مكتبتين ضمن طلب واحد.
+                abort_unless(Book::whereIn('id', array_column($data['items'], 'book_id'))->distinct()->count('owner_id') === 1,
+                    422, 'اختر كتب مكتبة واحدة لكل طلب.');
                 foreach ($data['items'] as $item) {
                     $qty = $item['quantity'] ?? 1;
                     $book = Book::lockForUpdate()->findOrFail($item['book_id']);
@@ -137,6 +146,7 @@ class OrderController extends Controller
 
                     $order->items()->create([
                         'book_id'     => $book->id,
+                        'unit_price'  => $book->price,
                         'quantity'    => $qty,
                         'return_date' => $item['return_date'],
                     ]);

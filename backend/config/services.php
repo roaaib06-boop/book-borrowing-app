@@ -2,10 +2,12 @@
 
 return [
     'lending_sms' => [
+        'driver' => env('LENDING_SMS_DRIVER', 'custom'),
+        'username' => env('SMSGATE_USERNAME'),
+        'password' => env('SMSGATE_PASSWORD'),
         'url' => env('LENDING_SMS_URL'),
         'key' => env('LENDING_SMS_KEY'),
-        'local_phones' => env('LENDING_LOCAL_OTP_PHONES'),
-        'local_code' => env('LENDING_LOCAL_OTP_CODE'),
+        'country_code' => env('LENDING_SMS_COUNTRY_CODE', '963'),
     ],
 
     /*
@@ -42,11 +44,8 @@ return [
     ],
 
     'sms' => [
-    'url'                => env('SMS_API_URL'),
-    'key'                => env('SMS_API_KEY'),
-    'apple_review_phone' => env('APPLE_REVIEW_PHONE'),
-    'apple_static_otp'   => env('APPLE_STATIC_OTP'),
-    'fcm_device_token'   => env('FCM_DEVICE_TOKEN'),
-],
+        'url' => env('SMS_API_URL'),
+        'key' => env('SMS_API_KEY'),
+    ],
 
 ];

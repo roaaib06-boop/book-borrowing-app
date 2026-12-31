@@ -8,10 +8,17 @@ use Illuminate\Http\Request;
 
 class BookController extends Controller
 {
+    // [WEB] Include out-of-stock titles only in the signed-in owner's inventory.
+    public function inventory(Request $request)
+    {
+        abort_unless($request->user()->role === 'owner', 403);
+        return response()->json(['books' => $request->user()->books()->with('category')->latest('id')->get()]);
+    }
+
     // [BOOKS] Filter to available books, then apply search and category options.
     public function index(Request $request)
     {
-        $query = Book::with(['category', 'owner:id,name,phone,role'])
+        $query = Book::with(['category', 'owner:id,name,role'])
             ->where('quantity', '>', 0);
 
         if ($request->filled('category_id')) {
@@ -43,7 +50,7 @@ class BookController extends Controller
 
     public function show(Book $book)
     {
-        $book->load(['category', 'owner:id,name,phone,role']);
+        $book->load(['category', 'owner:id,name,role']);
 
         return response()->json([
             'book' => $book,
@@ -64,7 +71,7 @@ class BookController extends Controller
             'title'       => ['required', 'string', 'max:255'],
             'author'      => ['required', 'string', 'max:255'],
             'quantity'    => ['required', 'integer', 'min:0'],
-            'price'       => ['required', 'numeric', 'min:0'],
+            'price'       => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
             'description' => ['nullable', 'string'],
         ]);
 
@@ -78,7 +85,7 @@ class BookController extends Controller
             'description' => $data['description'] ?? null,
         ]);
 
-        $book->load(['category', 'owner:id,name,phone,role']);
+        $book->load(['category', 'owner:id,name,role']);
 
         return response()->json([
             'message' => 'تم إضافة الكتاب بنجاح',
@@ -99,7 +106,7 @@ class BookController extends Controller
             'title'       => ['sometimes', 'string', 'max:255'],
             'author'      => ['sometimes', 'string', 'max:255'],
             'quantity'    => ['sometimes', 'integer', 'min:0'],
-            'price'       => ['sometimes', 'numeric', 'min:0'],
+            'price'       => ['sometimes', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
             'description' => ['nullable', 'string'],
         ]);
 
@@ -107,7 +114,7 @@ class BookController extends Controller
 
         return response()->json([
             'message' => 'تم تعديل الكتاب بنجاح',
-            'book'    => $book->fresh(['category', 'owner:id,name,phone,role']),
+            'book'    => $book->fresh(['category', 'owner:id,name,role']),
         ]);
     }
 
@@ -119,6 +126,8 @@ class BookController extends Controller
             ], 403);
         }
 
+        abort_if(\App\Models\OrderItem::where('book_id', $book->id)->exists(),
+            409, 'هذا الكتاب مرتبط بطلبات. حدّد الكمية بصفر لإخفائه من الفهرس.');
         $book->delete();
 
         return response()->json([

@@ -4,87 +4,100 @@ namespace App\Services;
 
 use App\Models\Otp;
 use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 class OtpService
 {
-    public function createOtp(string $phone): string
+    // [SMS] All sign-ins use the team's gateway. No phone whitelist or fixed codes.
+    public function send(string $phone, ?array $registration = null): bool
     {
-        $code = $this->localCode($phone) ?? (string) random_int(10000, 99999);
-
-        DB::transaction(function () use ($phone, $code): void {
-            Otp::where('phone', $phone)->where('used', false)->update(['used' => true]);
-            Otp::create([
-                'phone' => $phone,
-                'otp' => $code,
-                'used' => false,
-                'expires_at' => now()->addMinutes(10),
-            ]);
-        });
-
-        return $code;
-    }
-
-    public function attemptSendOtp(string $phone, string $otp): bool
-    {
-        if ($this->localCode($phone) !== null) {
-            return true;
-        }
-
-        $url = config('services.lending_sms.url');
-        $key = config('services.lending_sms.key');
-        if (!is_string($url) || parse_url($url, PHP_URL_SCHEME) !== 'https' || !$key) {
-            return false;
+        $driver = config('services.lending_sms.driver', 'custom');
+        $client = Http::acceptJson()->connectTimeout(3)->timeout(8)->withoutRedirecting();
+        $code = (string) random_int(10000, 99999);
+        $destination = $phone;
+        $prefix = config('services.lending_sms.country_code');
+        if ($prefix && preg_match('/^0[1-9]\d+$/D', $phone)) {
+            $destination = '+'.ltrim($prefix, '+').substr($phone, 1);
         }
 
         try {
-            return Http::withHeaders(['Authorization' => $key])
-                ->acceptJson()
-                ->timeout(8)
-                ->post($url, ['to' => $phone, 'message' => "رمز التحقق الخاص بك: $otp"])
-                ->successful();
-        } catch (\Illuminate\Http\Client\ConnectionException) {
+            $text = "رمز دخول مكتبتك: $code. صالح لعشر دقائق. لا تشاركه.";
+            if ($driver === 'smsgate') {
+                $username = config('services.lending_sms.username');
+                $password = config('services.lending_sms.password');
+                if (!$username || !$password) {
+                    return false;
+                }
+                $response = $client->withBasicAuth($username, $password)
+                    ->post('https://api.sms-gate.app/3rdparty/v1/messages', [
+                        'phoneNumbers' => [$destination],
+                        'textMessage' => ['text' => $text],
+                    ]);
+            } elseif ($driver === 'custom') {
+                $url = config('services.lending_sms.url') ?: config('services.sms.url');
+                $key = config('services.lending_sms.key') ?: config('services.sms.key');
+                if (!$key || !is_string($url) || parse_url($url, PHP_URL_SCHEME) !== 'https') {
+                    return false;
+                }
+                $response = $client->withHeaders(['Authorization' => $key])
+                    ->post($url, ['to' => $destination, 'message' => $text]);
+            } else {
+                return false;
+            }
+            if (!$response->successful() || $response->json('success') === false
+                || in_array(strtolower((string) $response->json('status')), ['failed', 'error'], true)
+                || strtolower((string) $response->json('state')) === 'failed') {
+                return false;
+            }
+        } catch (ConnectionException) {
             return false;
         }
+
+        // A failed resend must not consume the last successfully sent code.
+        DB::transaction(function () use ($phone, $code, $registration) {
+            Otp::where('phone', $phone)->delete();
+            $otp = new Otp();
+            $otp->phone = $phone;
+            $otp->otp = Hash::make($code);
+            $otp->reader_name = $registration['name'] ?? null;
+            $otp->reader_password = $registration ? Hash::make($registration['password']) : null;
+            $otp->expires_at = now()->addMinutes(10);
+            $otp->used = false;
+            $otp->save();
+        });
+
+        return true;
     }
 
-    // [AUTH] Consume an unexpired code once, then issue the session token.
-    public function verifyOtp(string $phone, string $code): array|string
+    // [AUTH] Only a verified phone can create a borrower. Existing roles are preserved.
+    public function verifyOtp(string $phone, string $code): ?array
     {
         return DB::transaction(function () use ($phone, $code) {
-            $otp = Otp::where('phone', $phone)
-                ->where('otp', $code)
-                ->where('used', false)
-                ->where('expires_at', '>', now())
-                ->latest('id')
-                ->lockForUpdate()
-                ->first();
-
-            if (!$otp || !Otp::whereKey($otp->id)->where('used', false)->update(['used' => true])) {
-                return __('auth.otp_invalid');
+            $otp = Otp::where('phone', $phone)->where('used', false)
+                ->where('expires_at', '>', now())->latest('id')->lockForUpdate()->first();
+            if (!$otp || !Hash::check($code, $otp->otp)
+                || !Otp::whereKey($otp->id)->where('used', false)->delete()) {
+                return null;
             }
 
-            $user = User::where('phone', $phone)->firstOrFail();
+            $user = User::firstOrNew(['phone' => $phone]);
+            if (!$user->exists) {
+                $user->role = 'borrower';
+                $user->name = $otp->reader_name ?? 'قارئ';
+                $user->needs_password = !$otp->reader_password;
+                $user->password = $otp->reader_password ?? Str::random(48);
+            }
+            $user->phone_verified_at = now();
+            $user->save();
 
             return [
                 'token' => $user->createToken('auth_token')->plainTextToken,
                 'user' => $user,
             ];
         });
-    }
-
-    private function localCode(string $phone): ?string
-    {
-        $code = config('services.lending_sms.local_code');
-        $phones = explode(',', (string) config('services.lending_sms.local_phones'));
-
-        return app()->environment('local')
-            && config('database.default') === 'sqlite'
-            && in_array($phone, array_map('trim', $phones), true)
-            && is_string($code)
-            && preg_match('/^\d{5}$/D', $code)
-                ? $code
-                : null;
     }
 }

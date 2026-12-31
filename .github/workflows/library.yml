@@ -1,0 +1,36 @@
+name: Check library
+on:
+  push:
+    branches: [codex/lending-upgrade, codex/frontend-laravel-integration]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, mbstring
+          coverage: none
+      - run: cp .env.example .env && composer install --prefer-dist --no-interaction --no-progress
+      - run: php artisan key:generate && php artisan test
+      - run: if [ -f public/dashboard.js ]; then node --check public/dashboard.js; fi
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
