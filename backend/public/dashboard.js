@@ -182,12 +182,17 @@ async function showWorkspace(){
   $('#login').hidden=true;$('#workspace').hidden=false;$('#user').textContent=user.name;
   selectTab('overview');await reloadData();
 }
-loginForm($('#signin'),true,showWorkspace);
+if(!$('#showcaseOwner'))loginForm($('#signin'),true,showWorkspace);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && user?.role==='owner' && !dialog.open && !$('#refreshData').disabled)reloadData();
+});
 session().then(showWorkspace).catch(e=>$('#loginError').textContent=e.message);
 
 if($('#showcaseOwner')){
   $('#showcaseOwner').onclick=async()=>{
+    $('#showcaseOwner').disabled=true;
     try{await showcase('owner');await showWorkspace();}
     catch(e){$('#loginError').textContent=e.message;}
+    finally{$('#showcaseOwner').disabled=false;}
   };
 }

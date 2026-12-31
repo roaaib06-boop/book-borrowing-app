@@ -15,3 +15,13 @@ Artisan::command('library:owner {phone}', function () {
         $this->info('Access updated. Sign in again.');
     }
 });
+
+// Validate settings without transmitting a message or printing secrets.
+Artisan::command('library:sms-status', function () {
+    if (!app(\App\Services\OtpService::class)->configured()) {
+        $this->warn('SMS settings are missing or disabled. No message sent.');
+        return 1;
+    }
+    $this->info('SMS settings present. Delivery has not been tested.');
+    return 0;
+});

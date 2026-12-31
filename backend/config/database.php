@@ -34,7 +34,7 @@ return [
 
         'sqlite' => [
             'driver' => 'sqlite',
-            'url' => env('DB_URL'),
+            'url' => env('APP_ENV') === 'local' && env('APP_SHOWCASE', false) ? null : env('DB_URL'),
             'database' => env('APP_ENV') === 'local' && env('APP_SHOWCASE', false)
                 ? database_path('showcase.sqlite') : env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',

@@ -22,9 +22,11 @@ class ShowcaseSeeder extends Seeder
         $reader = User::firstOrCreate(['phone' => 'showcase-reader'], [
             'role' => 'borrower', 'name' => 'قارئ تجريبي', 'password' => Str::random(48),
         ]);
-        if ($reader->wasRecentlyCreated) {
-            $reader->needs_password = true;
-            $reader->save();
+        foreach ([$library, $reader] as $account) {
+            if ($account->wasRecentlyCreated) {
+                $account->needs_password = true;
+                $account->save();
+            }
         }
         $categories = Category::pluck('id', 'name');
         $books = [

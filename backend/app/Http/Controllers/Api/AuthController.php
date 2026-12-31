@@ -54,6 +54,9 @@ class AuthController extends Controller
 
     private function send(string $phone, ?array $registration = null)
     {
+        if (!$this->otpService->configured()) {
+            return response()->json(['message' => 'خدمة الرسائل غير مفعّلة في هذه النسخة. تواصل مع إدارة المكتبة.'], 503);
+        }
         $key = 'sms:'.hash('sha256', $phone);
         if (!RateLimiter::attempt($key, 1, fn () => true, 60)) {
             return response()->json(['message' => 'انتظر قبل إعادة الإرسال.'], 429)

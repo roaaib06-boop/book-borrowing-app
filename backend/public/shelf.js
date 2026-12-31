@@ -48,7 +48,7 @@ async function syncAccount(){
   const guest=prefs('guest-cart');
   for(const item of guest){
     const book=byId(item.book_id);
-    if(!book)continue;
+    if(!book||book.quantity<=0)continue;
     const existing=inCart(book.id);
     const line={book_id:book.id,quantity:Math.min(book.quantity,Math.max(existing?.quantity||0,item.quantity)),
       return_date:existing?.return_date||(item.return_date>=day(0)?item.return_date:day(14))};
@@ -94,7 +94,7 @@ function render(){
   state.page=Math.min(state.page,pages-1);
   const items=list.slice(state.page*size,(state.page+1)*size);
   if(!items.some(b=>b.id===state.active))state.active=items[0]?.id||0;
-  $('#summary').textContent=list.length+' كتاب';
+  $('#summary').textContent=list.length+((list.length%100>=3&&list.length%100<=10)?' كتب':(list.length%100>=11?' كتاباً':' كتاب'));
   $('#heading').textContent=state.favorite?'رفّي المفضّل':'رفوف المكتبة';
   $('#browse').setAttribute('aria-pressed',String(!state.favorite));$('#favorites').setAttribute('aria-pressed',String(state.favorite));
   $('#genres').innerHTML=[{id:0,name:'الكل'},...state.categories].map(g=>'<button data-genre="'+g.id+'" aria-pressed="'+
@@ -177,7 +177,7 @@ async function updateLine(book,quantity,date){
   if(state.syncing)throw Error('انتظر حتى يكتمل تحديث السلة.');
   state.syncing=true;
   try{
-    if(quantity>book.quantity||quantity<0)throw Error('الكمية المطلوبة غير متاحة.');
+    if((quantity&&quantity>book.quantity)||quantity<0)throw Error('الكمية المطلوبة غير متاحة.');
     const line={book_id:book.id,quantity,return_date:date};
     if(user)await api('cart/'+book.id,quantity?'PUT':'DELETE',quantity?line:undefined);
     const prior=inCart(book.id);
@@ -187,27 +187,27 @@ async function updateLine(book,quantity,date){
   }finally{state.syncing=false;}
 }
 function signIn(after){
+  const enter=async()=>{
+    await syncAccount();render();
+    if(after)await after();else dialog.close();
+  };
+  if(document.body.dataset.showcase==='1'){
+    modal('دخول العرض المحلي','<div class="stack"><p>جرّب الاستعارة ببيانات العرض على هذا الجهاز. للدخول برقمك افتح نسخة المكتبة المتصلة.</p><button id="demoReader">عرض محلي بحساب القارئ التجريبي</button></div>');
+    const demo=$('#demoReader');
+    demo.onclick=async()=>{
+      demo.disabled=true;
+      try{await showcase('borrower');await enter();}
+      catch(e){warn(e);demo.disabled=false;}
+    };
+    demo.focus();
+    return;
+  }
   modal('تسجيل الدخول','<form class="stack"><p>نرسل رمز تحقق إلى موبايلك. إذا كان الرقم جديداً ننشئ حساب قارئ بعد التحقّق.</p>'+
     '<label>رقم الموبايل<input name="phone" type="tel" dir="ltr" required maxlength="32" autocomplete="tel" placeholder="+963 9•• ••• •••"></label>'+
     '<label id="codeBox" hidden>رمز التحقّق<input name="code" inputmode="numeric" dir="ltr" autocomplete="one-time-code" maxlength="5"></label>'+
     '<span id="loginError" class="error" role="alert"></span><button id="submitLogin">إرسال رمز الدخول</button>'+
     '<div class="row" id="retries" hidden><button type="button" class="light" id="resend">إعادة الإرسال</button><button type="button" class="link" id="editPhone">تغيير الرقم</button></div></form>');
-  loginForm($('#body form'),false,async()=>{
-    await syncAccount();render();
-    if(after)await after();else dialog.close();
-  });
-  if(document.body.dataset.showcase==='1'){
-    const demo=document.createElement('button');
-    demo.className='light';demo.type='button';demo.textContent='عرض محلي بحساب القارئ التجريبي';
-    demo.onclick=async()=>{
-      demo.disabled=true;
-      try{
-        await showcase('borrower');await syncAccount();render();
-        if(after)await after();else dialog.close();
-      }catch(e){warn(e);demo.disabled=false;}
-    };
-    $('#body form').append(demo);
-  }
+  loginForm($('#body form'),false,enter);
   $('#body input').focus();
 }
 function cart(){
@@ -222,7 +222,7 @@ function cart(){
     '<button class="link" id="keep">متابعة التصفّح</button></div>'+
     state.cart.map(i=>'<div class="item" data-id="'+i.book_id+'"><input aria-label="تحديد '+E(i.book.title)+'" type="checkbox" '+(!state.skipped.has(i.book_id)?'checked':'')+'>'+
       jacket(i.book)+'<div><strong>'+E(i.book.title)+'</strong><p>'+money(i.quantity*i.book.price)+'</p><div class="row step">'+
-      '<button class="light" data-step="-1" aria-label="إنقاص الكمية" '+(i.quantity<=1?'disabled':'')+'>−</button><b>'+i.quantity+'</b>'+
+      '<button class="light" data-step="-1" aria-label="إنقاص الكمية" '+(i.quantity<=1||!i.book.quantity?'disabled':'')+'>−</button><b>'+i.quantity+'</b>'+
       '<button class="light" data-step="1" aria-label="زيادة الكمية" '+(i.quantity>=i.book.quantity?'disabled':'')+'>+</button></div>'+
       (i.quantity>i.book.quantity?'<span class="error">المتاح '+Number(i.book.quantity)+'</span>':'')+'</div><div><label>موعد الإرجاع<input type="date" min="'+day(0)+'" value="'+E(i.return_date)+'"></label>'+
       '<button class="danger" data-remove>إزالة</button></div></div>').join('')+
@@ -241,7 +241,7 @@ function cart(){
       if(!e.target.value||e.target.value<day(0)){e.target.value=i.return_date;warn(Error('اختر تاريخ اليوم أو تاريخاً لاحقاً.'));return;}
       change(i.quantity,e.target.value);
     };
-    row.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>change(i.quantity+Number(b.dataset.step),i.return_date));
+    row.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>change(Math.max(1,Math.min(i.book.quantity,i.quantity+Number(b.dataset.step))),i.return_date));
     row.querySelector('[data-remove]').onclick=()=>change(0,i.return_date);
   });
 }
@@ -269,7 +269,8 @@ function review(){
       }
       throw e;
     }
-    state.cart=state.cart.filter(i=>!lines.includes(i));count();showDetails();state.address='';
+    const ordered=new Set(items.map(i=>i.book_id));
+    state.cart=state.cart.filter(i=>!ordered.has(i.book_id));count();showDetails();state.address='';
     modal('وصل طلبك للمكتبة','<div class="stack"><h3>'+result.order_ids.map(id=>'#'+Number(id)).join(' · ')+'</h3><p>يمكنك متابعة الحالة ومواعيد الإرجاع من طلباتي.</p><button id="track">متابعة الطلب</button></div>');
     $('#track').onclick=orders;
   });

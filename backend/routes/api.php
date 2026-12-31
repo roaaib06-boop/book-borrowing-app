@@ -20,13 +20,13 @@ if (config('app.showcase')) {
         $token = $user->createToken('laptop-presentation', ['*'], now()->addHours(2))->plainTextToken;
         return response()->json(['token' => $token, 'user' => $user]);
     })->whereIn('role', ['owner', 'borrower'])->middleware('throttle:10,1');
+} else {
+    // [AUTH] Registration and OTP are public. The session token protects writes.
+    // المصادقة
+    Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:12,1');
+    Route::post('/auth/request-otp', [AuthController::class, 'requestOtp'])->middleware('throttle:12,1');
+    Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:12,1');
 }
-
-// [AUTH] Registration and OTP are public. The session token protects writes.
-// المصادقة
-Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:12,1');
-Route::post('/auth/request-otp', [AuthController::class, 'requestOtp'])->middleware('throttle:12,1');
-Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:12,1');
 
 // [BOOKS] Public reads for the catalog, search, categories, and details.
 // التصنيفات والكتب (عرض، بحث، فلترة، تفاصيل)

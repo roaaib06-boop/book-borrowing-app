@@ -25,15 +25,17 @@
   <div class="art"><div><strong>وَرَق</strong><p>مساحة صاحب المكتبة</p></div></div>
   <form id="signin" class="stack">
     <div class="brand"><svg><use href="#brand"/></svg> وَرَق</div>
+    @if(config('app.showcase'))
+      <div><h1>إدارة المكتبة</h1><p>تابع الطلبات وعدّل الكتب في نسخة العرض على هذا الجهاز.</p></div>
+      <button type="button" id="showcaseOwner">عرض محلي بحساب المكتبة التجريبي</button>
+    @else
     <div><h1>إدارة المكتبة</h1><p id="intro">أدخل رقم الموبايل المرتبط بحساب صاحب المكتبة.</p></div>
     <label>رقم الموبايل<input name="phone" type="tel" dir="ltr" required maxlength="32" autocomplete="tel" placeholder="+963 9•• ••• •••"></label>
     <label id="codeBox" hidden>رمز التحقّق<input name="code" inputmode="numeric" dir="ltr" autocomplete="one-time-code" maxlength="5"></label>
-    <span id="loginError" class="error" role="alert"></span>
     <button id="submitLogin">إرسال رمز الدخول</button>
     <div class="row" id="retries" hidden><button type="button" class="light" id="resend">إعادة الإرسال</button><button type="button" class="link" id="editPhone">تغيير الرقم</button></div>
-    @if(config('app.showcase'))
-      <button type="button" class="light" id="showcaseOwner">عرض محلي بحساب المكتبة التجريبي</button>
     @endif
+    <span id="loginError" class="error" role="alert"></span>
     <a class="link" href="/">العودة إلى الرفوف</a>
   </form>
 </main>

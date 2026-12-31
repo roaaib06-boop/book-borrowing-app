@@ -21,7 +21,7 @@ jobs:
           coverage: none
       - run: cp .env.example .env && composer install --prefer-dist --no-interaction --no-progress
       - run: php artisan key:generate && php artisan test
-      - run: if [ -f public/dashboard.js ]; then node --check public/dashboard.js; fi
+      - run: for file in public/*.js; do node --check "$file"; done
   mobile:
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -19,8 +19,8 @@
   <symbol id="edges" viewBox="0 0 24 24"><path d="M3 4v16m5-16v16m5-16v16m3-16 5 16"/></symbol>
   <symbol id="tree" viewBox="0 0 24 24"><path d="M12 3v18m-8 0h16M4 4l8 6 8-6M4 11l8 6 8-6"/></symbol>
   <symbol id="turn" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v9l-9 5-9-5zm0 0 9 5 9-5m-9 5v9"/></symbol>
-  <symbol id="next" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
-  <symbol id="prev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="arrow-next" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="arrow-prev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 </svg>
 <header class="top">
   <a class="brand" href="/"><svg><use href="#brand"/></svg> وَرَق</a>
@@ -55,7 +55,7 @@
           <button data-mode="tree"><svg><use href="#tree"/></svg>شجرة</button>
           <button data-mode="turn"><svg><use href="#turn"/></svg>دوّار</button>
         </div>
-        <div class="row pager"><button id="prev" aria-label="السابق"><svg><use href="#prev"/></svg></button><span id="page"></span><button id="next" aria-label="التالي"><svg><use href="#next"/></svg></button></div>
+        <div class="row pager"><button id="prev" aria-label="السابق"><svg><use href="#arrow-prev"/></svg></button><span id="page"></span><button id="next" aria-label="التالي"><svg><use href="#arrow-next"/></svg></button></div>
       </div>
       <div class="case" id="shelves" aria-label="رفوف الكتب" aria-busy="true"><p>جارٍ ترتيب الرفوف…</p></div>
     </div>
