@@ -39,6 +39,23 @@ class LaptopTest extends TestCase
         $this->getJson('/api/books')->assertOk()->assertJsonCount(24, 'books');
     }
 
+    public function test_the_optional_catalog_belongs_to_a_verified_owner_only(): void
+    {
+        $user = User::create(['name' => 'Reader', 'phone' => '+12025550144',
+            'role' => 'borrower', 'password' => 'NotARealPassword-321']);
+        $command = 'library:owner +12025550144 --catalog';
+        $this->artisan($command)->assertExitCode(1);
+        $this->assertDatabaseCount('books', 0);
+        $user->update(['phone_verified_at' => now()]);
+        $user->createToken('reader');
+        $this->artisan($command)->expectsConfirmation('Grant owner access to Reader and add starter books?', 'yes')
+            ->assertExitCode(0);
+        $this->assertSame('owner', $user->fresh()->role);
+        $this->assertSame(24, $user->books()->count());
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
     public function test_missing_gateway_cannot_claim_success_create_a_user_or_issue_a_pin(): void
     {
         Http::fake();

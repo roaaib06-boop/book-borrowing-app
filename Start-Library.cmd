@@ -16,6 +16,7 @@ if errorlevel 1 (
 if not exist "database\database.sqlite" type nul > "database\database.sqlite"
 php artisan migrate --no-interaction || goto :failed
 php artisan library:sms-status
+if /I "%~1"=="--check" exit /b %errorlevel%
 if not errorlevel 1 goto :ready
 echo Configure the existing gateway in backend\.env or use SMSGate for this session.
 choice /C YN /M "Enter SMSGate credentials for this session only"

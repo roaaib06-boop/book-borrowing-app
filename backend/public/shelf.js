@@ -104,6 +104,12 @@ function render(){
   $('#next').disabled=$('#prev').disabled=pages<=1;
   shelves.className='case '+state.mode;
   if(!items.length){
+    if(!state.books.length&&!state.favorite&&!state.genre&&!$('#search').value){
+      shelves.innerHTML='<div class="ledge">'+lamp()+'<div class="empty"><h2>أهلاً بك في وَرَق</h2><p>ستظهر هنا الكتب المتاحة للاستعارة.</p></div>'+sprig()+'</div>';
+      detail.innerHTML='<h2>مكتبة جديدة</h2><p>أضف أول كتاب من لوحة صاحب المكتبة، ثم حدّث الرفوف.</p><button id="refreshBooks">تحديث الرفوف</button>';
+      $('#refreshBooks').onclick=load;
+      return;
+    }
     shelves.innerHTML='<div class="empty">'+(state.favorite&&!state.saved.length?'اضغط على القلب لحفظ كتاب في رفّك.':'لا توجد كتب مطابقة حالياً.')+
       '<br><button data-reset>كلّ الكتب</button></div>';
     detail.innerHTML='<h2>وَرَق</h2><p>جرّب تصنيفاً آخر أو امسح البحث.</p>';return;

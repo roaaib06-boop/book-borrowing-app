@@ -1,20 +1,73 @@
-# Book lending project
+# تشغيل مكتبة وَرَق على اللابتوب
 
-Flutter is at the repository root. The Laravel source is in `backend/`. The Postman collection is in `docs/`.
+## اختيار النسخة
 
-From `backend/`, run `composer install`, copy `.env.example` to `.env`, run `php artisan key:generate`, create an empty `database/database.sqlite`, and run `php artisan migrate` followed by `php artisan serve`. The project defaults to SQLite.
-
-For a local SQLite demo without SMS, set `LENDING_LOCAL_OTP_PHONES` to a comma-separated list of fictional demo numbers and `LENDING_LOCAL_OTP_CODE` to a five-digit code in your private `.env`. Register the demo users with the borrower and owner roles through `POST /api/auth/register`. For SMS, set `LENDING_SMS_URL` and `LENDING_SMS_KEY` in your private `.env`.
-
-Import the collection into Postman. Set its URL, demo input variables and the relevant token returned by OTP verification in your private local values. Use today's date or a later date for `return_date`. Configure Flutter with `--dart-define=BOOK_LENDING_API_URL=http://127.0.0.1:8000` when testing over an Android USB reverse tunnel.
-
-## Find features during the presentation
-
-Use VS Code global search (Ctrl+Shift+F) with one of these tags.
-
-| Tag | Flutter entry point | Laravel entry point |
+| | عرض المشروع | مكتبة متصلة بالرسائل |
 | --- | --- | --- |
-| [AUTH] | lib/connected/account_screen.dart | app/Services/OtpService.php |
-| [BOOKS] | lib/connected/catalog_screen.dart and manage_books_screen.dart | app/Http/Controllers/Api/BookController.php |
-| [ORDERS] | lib/orders/create_order_screen.dart and connected_orders_source.dart | app/Http/Controllers/Api/OrderController.php |
-| [PAYMENT], [RECEIPT], [STOCK] | lib/orders/orders_screens.dart | app/Http/Controllers/Api/OrderController.php |
+| ملف التشغيل في مجلد المشروع | `Start-Presentation.cmd` | `Start-Library.cmd` |
+| القارئ | [الرفوف](http://127.0.0.1:8138/) | [الرفوف](http://127.0.0.1:8137/) |
+| صاحب المكتبة | [الإدارة](http://127.0.0.1:8138/dashboard) | [الإدارة](http://127.0.0.1:8137/dashboard) |
+| الحسابات | حسابان تجريبيان محليان | أرقام تحقّق منها أصحابها عبر SMS |
+| قاعدة SQLite الافتراضية داخل `backend/database` | `showcase.sqlite` | `database.sqlite` |
+| البيانات الأولية | 24 كتاباً و4 طلبات | 10 تصنيفات، ويمكن استيراد الكتب عند تفعيل حساب المكتبة |
+
+يتطلب تشغيل الويب PHP 8.3 أو أحدث مع `pdo_sqlite` و`mbstring` و`openssl`، وComposer لتثبيت الحزم لأول مرة. يبحث ملف التشغيل أولاً في `C:\xampp\php` ثم في PATH. شغّل الملفات بعد فك الضغط. عند استخدام قاعدة موجودة احتفظ بنسخة احتياطية قبل الترقية، إذ يشغّل الملف ترحيلات Laravel ويُبطل رموز الدخول القديمة. لا تحتاج لتشغيل Flutter لعرض الويب.
+
+## بروفة العرض
+
+1. شغّل `Start-Presentation.cmd` واترك النافذة مفتوحة. إذا أُغلق تبويب، استخدم رابط النسخة المناسبة في الجدول.
+2. ادخل بحساب القارئ التجريبي. جرّب «أغلفة» ثم «كعوب» و«شجرة» و«دوّار». بدّل الألوان وانقر على الغلاف الكبير لقلبه. استخدم القلب لتجد الكتاب في «رفّي».
+3. أضف كتابين وعدّل الكمية وموعد إرجاع كل كتاب. أزل علامة التحديد عن أحدهما، وراجع الإجمالي قبل التأكيد. استخدم عنواناً وهمياً في العرض.
+4. في لوحة صاحب المكتبة اختر حساب العرض ثم افتح تفاصيل الطلب من «نظرة عامة». اضغط «تحديث البيانات» إذا كان التبويبان ظاهرين معاً. غيّر الحالة وراجع «طلباتي» عند القارئ. يخصم الخادم الكمية عند الإرسال مرة واحدة.
+5. أضف تصنيفاً وكتاباً من لوحة الإدارة ثم حدّث صفحة القارئ. جرّب فلاتر المخزون وتواريخ التقارير. عند تجربة كلمة المرور استخدم قيمة تخص العرض فقط.
+
+تُعطّل نسخة العرض مسارات الرسائل وتستخدم حسابات محلية بجلسات مدتها ساعتان. تبقى التغييرات والطلبات الجديدة محفوظة في قاعدة العرض. لإيقاف أي نسخة استخدم `Ctrl+C` في نافذتها. تجنّب تشغيل نسختين على المنفذ نفسه.
+
+## تفعيل SMS للأرقام الحقيقية
+
+استخدم بوابة واحدة. يُحضّر ملف التشغيل `backend/.env` من `.env.example` إن كان مفقوداً. لا تضع كلمات المرور أو مفاتيح البوابة أو أرقام المستخدمين داخل ملفات Git أو المحادثات أو مجموعة Postman المشتركة.
+
+### بوابة الفريق
+
+عدّل هذه القيم في `backend/.env` على الجهاز الذي يشغّل الخادم، ثم أعد تشغيل `Start-Library.cmd`.
+
+```dotenv
+LENDING_SMS_DRIVER=custom
+LENDING_SMS_URL=
+LENDING_SMS_KEY=
+LENDING_SMS_COUNTRY_CODE=963
+```
+
+أدخل رابط HTTPS الكامل لخدمة الإرسال في `LENDING_SMS_URL` وقيمة ترويسة `Authorization` الكاملة في `LENDING_SMS_KEY`. إذا تطلّبت الخدمة بادئة مثل Bearer ضع القيمة كاملة بين علامتي اقتباس. يرسل الخادم طلب POST بصيغة JSON يتضمّن `to` و`message`. إذا كانت خدمة الفريق تعتمد بنية مختلفة، راجع [دالة الإرسال](../backend/app/Services/OtpService.php).
+
+### SMSGate
+
+إذا كان تطبيق SMSGate متصلاً بحسابه السحابي وجهاز إرسال بشريحة فعالة، شغّل `Start-Library.cmd` من دون إعدادات البوابة السابقة. اختر `Y` عند السؤال وأدخل اسم المستخدم وكلمة المرور في نافذة التشغيل. تُستخدم القيم لهذه الجلسة فقط. اختيار `N` يفتح الموقع للتصفح دون تفعيل الإرسال.
+
+يمكنك أيضاً اختيار الإعداد الدائم على جهاز الخادم في `backend/.env` عبر وضع `LENDING_SMS_DRIVER=smsgate` وإضافة `SMSGATE_USERNAME` و`SMSGATE_PASSWORD`. يتولى جهاز الإرسال توصيل الرسائل. يبقى العرض والإدارة على اللابتوب.
+
+### التحقق من الاتصال
+
+- عند استخدام ملف البيئة، نفّذ `php artisan library:sms-status` من مجلد `backend`. يفحص وجود الإعدادات من دون إرسال أي رسالة أو طباعة الأسرار. بيانات الجلسة المؤقتة تخص نافذة التشغيل نفسها.
+- افتح [النسخة المتصلة](http://127.0.0.1:8137/) واضغط «تسجيل الدخول». استخدم رقماً تملكه أو لديك إذن باختباره. يقبل التطبيق الأرقام السورية المحلية التي تبدأ بـ `09` والأرقام الدولية التي تبدأ بـ `+`. قد تُحتسب كلفة الرسالة لدى المزوّد.
+- أدخل الرمز الوارد من خمسة أرقام خلال عشر دقائق. تسمح الواجهة بإعادة الإرسال بعد دقيقة. لا يوجد رمز ثابت. قبول البوابة للطلب لا يثبت وصول الرسالة للهاتف.
+- إذا لم تكن الإعدادات موجودة يعيد الخادم `503`. إذا تعذّر الاتصال أو رفضت البوابة الطلب يعيد `502`. تظهر `429` عند تكرار المحاولة بسرعة. راجع حالة جهاز الإرسال واتصال الإنترنت وسجل البوابة قبل تكرار الطلب.
+
+## الحسابات والصلاحيات
+
+يُنشأ حساب قارئ بعد أول تحقّق ناجح. لتعيين كلمة مرور أو تغييرها اضغط اسم الحساب. تغييرها يُبقي الجلسة الحالية وينهي الجلسات الأخرى. يبقى الدخول عبر رمز الهاتف.
+
+لإنشاء صاحب مكتبة، سجّل الدخول بالرقم المخصّص للإدارة أولاً. من نافذة ثانية افتح مجلد `backend` وشغّل الأمر التالي بعد استبدال `PHONE` بالرقم كما يظهر في الحساب.
+
+```powershell
+php artisan library:owner PHONE --catalog
+```
+
+تحقّق من اسم صاحب الحساب قبل تأكيد ترقيته. يضيف `--catalog` عناوين البداية مع كميات وأسعار نموذجية، ويمكن حذفه لإنشاء مكتبة فارغة. بعدها سجّل الدخول مجدداً عبر [لوحة الإدارة](http://127.0.0.1:8137/dashboard). استخدم رقماً آخر لحساب المستعير.
+
+## التطوير والاختبار
+
+- تضم مجموعة [Postman](book-lending.postman_collection.json) طلبات الحساب والكتب والسلة والطلبات. خزّن القيم محلياً. استعمل `unit_price` من بيانات الكتاب وتاريخ إرجاع صالحاً. يقسّم الخادم عملية التأكيد إلى طلب مستقل لكل مكتبة، ويترك البنود غير المحددة في السلة.
+- من `backend` شغّل `php artisan test`. من جذر المشروع شغّل `flutter pub get` ثم `flutter analyze` و`flutter test`. تستخدم الاختبارات محاكاة لبوابة الرسائل وتبقى بيانات العرض منفصلة.
+- يتصل تطبيق Android على المحاكي افتراضياً بـ `http://10.0.2.2:8137`. لاختبار خادم مستضاف استخدم `flutter run --dart-define=BOOK_LENDING_API_URL=https://YOUR_HOST` بعد استبدال اسم المضيف.
+- تُستخدم ملفات التشغيل للتطوير المحلي على `127.0.0.1` فقط. أبقِ `APP_SHOWCASE=false` و`APP_DEBUG=false` في النسخة المتصلة.

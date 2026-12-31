@@ -23,6 +23,7 @@ if errorlevel 1 (
 if not exist "database\showcase.sqlite" type nul > "database\showcase.sqlite"
 php artisan migrate --no-interaction || goto :failed
 php artisan db:seed --class=ShowcaseSeeder --no-interaction || goto :failed
+if /I "%~1"=="--check" exit /b 0
 echo WARAQ - laptop presentation
 echo Reader     http://127.0.0.1:8138/
 echo Dashboard  http://127.0.0.1:8138/dashboard
