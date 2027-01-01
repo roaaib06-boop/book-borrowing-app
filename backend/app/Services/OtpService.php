@@ -29,7 +29,7 @@ class OtpService
     }
 
     // [SMS] All sign-ins use the team's gateway. No phone whitelist or fixed codes.
-    public function send(string $phone, ?array $registration = null): bool
+    public function send(string $phone, ?array $registration = null, string $purpose="login", ?int $account=null): bool
     {
         if (!$this->configured()) {
             return false;
@@ -71,10 +71,12 @@ class OtpService
         }
 
         // A failed resend must not consume the last successfully sent code.
-        DB::transaction(function () use ($phone, $code, $registration) {
+        DB::transaction(function () use ($phone, $code, $registration, $purpose, $account) {
             Otp::where('phone', $phone)->delete();
             $otp = new Otp();
             $otp->phone = $phone;
+            $otp->purpose = $purpose;
+            $otp->account_id = $account;
             $otp->otp = Hash::make($code);
             $otp->reader_name = $registration['name'] ?? null;
             $otp->reader_password = $registration ? Hash::make($registration['password']) : null;
@@ -86,31 +88,13 @@ class OtpService
         return true;
     }
 
-    // [AUTH] Only a verified phone can create a borrower. Existing roles are preserved.
-    public function verifyOtp(string $phone, string $code): ?array
+    public function consume(string $phone, string $code, string $purpose, ?int $id=null): ?Otp
     {
-        return DB::transaction(function () use ($phone, $code) {
-            $otp = Otp::where('phone', $phone)->where('used', false)
-                ->where('expires_at', '>', now())->latest('id')->lockForUpdate()->first();
-            if (!$otp || !Hash::check($code, $otp->otp)
-                || !Otp::whereKey($otp->id)->where('used', false)->delete()) {
-                return null;
-            }
-
-            $user = User::firstOrNew(['phone' => $phone]);
-            if (!$user->exists) {
-                $user->role = 'borrower';
-                $user->name = $otp->reader_name ?? 'قارئ';
-                $user->needs_password = !$otp->reader_password;
-                $user->password = $otp->reader_password ?? Str::random(48);
-            }
-            $user->phone_verified_at = now();
-            $user->save();
-
-            return [
-                'token' => $user->createToken('auth_token')->plainTextToken,
-                'user' => $user,
-            ];
-        });
+        return DB::transaction(function () use ($phone,$code,$purpose,$id) {
+            $otp=Otp::where('phone',$phone)->where('purpose',$purpose)->where('account_id',$id)
+                ->where('used',false)->where('expires_at','>',now())->latest('id')->lockForUpdate()->first();
+            if (!$otp || !Hash::check($code,$otp->otp) || !Otp::whereKey($otp->id)->delete()) return null;
+            return $otp;
+        },3);
     }
 }

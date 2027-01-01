@@ -7,6 +7,10 @@ use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\LibraryController;
 use App\Http\Controllers\Api\CartController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\GoogleController;
+use App\Http\Controllers\Api\AccountController as Account;
+use App\Http\Middleware\BrowserToken;
+use App\Http\Controllers\Api\CommunityController as Community;
 
 // Presentation uses a separate database, a local-only flag and non-dialable sample accounts.
 if (config('app.showcase')) {
@@ -21,6 +25,9 @@ if (config('app.showcase')) {
         return response()->json(['token' => $token, 'user' => $user]);
     })->whereIn('role', ['owner', 'borrower'])->middleware('throttle:10,1');
 } else {
+    Route::get('/google/start',[GoogleController::class,'start'])->middleware('throttle:10,1');
+    Route::get('/google/callback',[GoogleController::class,'finish'])->middleware('throttle:10,1');
+    Route::post('/auth/sign-in',[AuthController::class,'signIn'])->middleware('throttle:10,1');
     // [AUTH] Registration and OTP are public. The session token protects writes.
     // المصادقة
     Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:12,1');
@@ -28,6 +35,11 @@ if (config('app.showcase')) {
     Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:12,1');
 }
 
+Route::get('/client',function (\Illuminate\Http\Request $r) {
+    $u=$r->user('sanctum');
+    return ['user'=>$u,'google'=>GoogleController::enabled(),'showcase'=>(bool)config('app.showcase'),
+        'email'=>!config('app.showcase') && config('mail.default')==='smtp','releases'=>config('services.releases')];
+});
 // [BOOKS] Public reads for the catalog, search, categories, and details.
 // التصنيفات والكتب (عرض، بحث، فلترة، تفاصيل)
 Route::get('/categories', [CategoryController::class, 'index']);
@@ -36,6 +48,15 @@ Route::get('/books/{book}', [BookController::class, 'show']);
 
 // المسارات المحمية بالتوكن
 Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/auth/browser',[BrowserToken::class,'remember']);
+    Route::patch('/profile',[Account::class,'profile'])->middleware('throttle:12,1');
+    Route::get('/sessions',[Account::class,'sessions']);
+    Route::delete('/sessions',[Account::class,'revoke']);
+    if (!config('app.showcase')) {
+        Route::post('/profile/phone',[Account::class,'phone'])->middleware('throttle:6,1');
+        Route::post('/profile/email',[Account::class,'email'])->middleware('throttle:6,1');
+        Route::delete('/profile',[Account::class,'close'])->middleware('throttle:5,1');
+    }
     Route::get('/auth/me', fn (\Illuminate\Http\Request $request) => ['user' => $request->user()]);
     Route::patch('/auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:6,1');
     Route::get('/inventory', [BookController::class, 'inventory']);
@@ -47,6 +68,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/favorites/{book}', [LibraryController::class, 'save']);
     Route::delete('/favorites/{book}', [LibraryController::class, 'remove']);
     Route::get('/report', [LibraryController::class, 'report']);
+    Route::get('/holds', [Community::class, 'holds']);
+    Route::put('/holds/{book}', [Community::class, 'hold']);
+    Route::delete('/holds/{id}', [Community::class, 'cancel']);
+    Route::get('/notices', [Community::class, 'notices']);
+    Route::patch('/notices', [Community::class, 'seen']);
+    Route::get('/reading', [Community::class, 'entries']);
+    Route::put('/reading/{book}', [Community::class, 'entry']);
+    Route::delete('/reading/{book}', [Community::class, 'forget']);
+    Route::get('/messages', [Community::class, 'messages']);
+    Route::post('/messages', [Community::class, 'ask'])->middleware('throttle:10,1');
+    Route::patch('/messages/{id}', [Community::class, 'reply']);
     Route::get('/alerts', [LibraryController::class, 'alerts']);
 
     Route::post('/auth/logout', [AuthController::class, 'logout']);

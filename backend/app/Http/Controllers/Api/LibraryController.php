@@ -61,7 +61,7 @@ class LibraryController extends Controller
             $alerts = $rows->where('o.status', 'pending')->distinct()->orderByDesc('o.id')->get(['o.id']);
         } else {
             $today = CarbonImmutable::today();
-            $alerts = $rows->whereIn('o.status', ['sent', 'received'])->orderBy('i.return_date')
+            $alerts = $rows->whereIn('o.status', ['sent', 'received'])->whereNull('i.returned_at')->orderBy('i.return_date')
                 ->get(['o.id', 'b.title', 'i.return_date', 'i.id as item_id'])
                 ->map(function ($item) use ($today) {
                     $item->days = (int) $today->diffInDays(CarbonImmutable::parse($item->return_date));
