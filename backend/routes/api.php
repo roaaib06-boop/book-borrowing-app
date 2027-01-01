@@ -52,6 +52,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
     // التصنيفات
+    Route::patch('/categories/{category}', [CategoryController::class, 'update']);
+    Route::delete('/categories/{category}', [CategoryController::class, 'destroy']);
     Route::post('/categories', [CategoryController::class, 'store']);
 
     // الكتب (إضافة، تعديل، حذف - للمدير/صاحب المكتبة فقط)
@@ -63,6 +65,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // الطلبات (عرض، إنشاء، تعديل، حذف، تحديث الحالة والدفع)
     Route::get('/orders', [OrderController::class, 'index']);
     Route::post('/orders', [OrderController::class, 'store']);
+    Route::get('/orders/{order}', [OrderController::class, 'show']);
+    Route::post('/orders/{order}/items/{item}/return', [OrderController::class, 'receiveReturn']);
+    Route::post('/orders/{order}/items/{item}/extension', [OrderController::class, 'extension']);
     Route::put('/orders/{order}', [OrderController::class, 'update']);
     Route::delete('/orders/{order}', [OrderController::class, 'destroy']);
     Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus']);

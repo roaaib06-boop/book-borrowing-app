@@ -10,7 +10,7 @@ class Category extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name',
+        'name','name_ar','name_en','owner_id',
     ];
 
     public function books()

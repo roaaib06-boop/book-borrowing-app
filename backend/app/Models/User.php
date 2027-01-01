@@ -21,14 +21,14 @@ class User extends Authenticatable
 
     protected $hidden = [
         'password',
-        'remember_token',
+        'remember_token', 'google_id',
     ];
 
     protected function casts(): array
     {
         return [
             'phone_verified_at' => 'datetime',
-            'needs_password' => 'boolean',
+            'needs_password' => 'boolean', 'two_factor'=>'boolean', 'preferences'=>'array',
             'password' => 'hashed',
         ];
     }

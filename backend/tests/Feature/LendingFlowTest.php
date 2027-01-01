@@ -163,6 +163,8 @@ class LendingFlowTest extends TestCase
         Sanctum::actingAs($b);
         $this->getJson('/api/orders')->assertJsonCount(1, 'orders');
         $id = DB::table('order_items')->where('book_id', 2)->value('order_id');
+        $this->patchJson("/api/orders/$id/status", ['status' => 'sent'])->assertUnprocessable();
+        $this->patchJson("/api/orders/$id/status", ['status' => 'preparing'])->assertOk();
         $this->patchJson("/api/orders/$id/status", ['status' => 'sent'])->assertOk();
         $this->patchJson("/api/orders/$id/status", ['status' => 'sent'])->assertOk();
         $this->assertEquals(1, Book::find(2)->quantity);

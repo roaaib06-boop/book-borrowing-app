@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Book;
+use App\Services\CatalogSearch;
+use App\Services\Circulation;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
 class BookController extends Controller
@@ -18,43 +21,32 @@ class BookController extends Controller
     // [BOOKS] Filter to available books, then apply search and category options.
     public function index(Request $request)
     {
-        $query = Book::with(['category', 'owner:id,name,role'])
-            ->where('quantity', '>', 0);
-
-        if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
+        $filter=$request->validate(['min_price'=>'nullable|numeric|min:0','max_price'=>'nullable|numeric|min:0',
+            'search'=>'nullable|string|max:150','category'=>'nullable|string|max:100','per_page'=>'nullable|integer|between:1,100',
+            'page'=>'nullable|integer|min:1','availability'=>'nullable|in:available,all,out']);
+        Circulation::expire();
+        $reader=$request->user('sanctum')?->id;
+        $query=Book::with(['category','owner:id,name,role']);
+        foreach (['category_id','owner_id','isbn'] as $key) {
+            if ($request->filled($key)) $query->where($key,$request->input($key));
         }
-
-        if ($request->filled('category')) {
-            $query->whereHas('category', function ($q) use ($request) {
-                $q->where('name', 'like', '%' . $request->category . '%');
-            });
-        }
-
-        if ($request->filled('owner_id')) {
-            $query->where('owner_id', $request->owner_id);
-        }
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', '%' . $search . '%')
-                  ->orWhere('author', 'like', '%' . $search . '%');
-            });
-        }
-
-        return response()->json([
-            'books' => $query->latest()->get(),
-        ]);
+        if ($request->filled('min_price')) $query->where('price','>=',$filter['min_price']);
+        if ($request->filled('max_price')) $query->where('price','<=',$filter['max_price']);
+        $list=Circulation::catalog($query->latest('id')->get(),$reader);
+        $availability=$filter['availability']??'available';
+        $list=$list->filter(fn($b)=>($availability==='all'||($availability==='out'?$b->quantity<=0:$b->quantity>0))
+            && CatalogSearch::matches($b,$filter['category']??'',true)
+            && CatalogSearch::matches($b,$filter['search']??''))->values();
+        $total=$list->count();
+        if (isset($filter['per_page'])) $list=$list->forPage($filter['page']??1,$filter['per_page'])->values();
+        return ['books'=>$list,'total'=>$total];
     }
 
-    public function show(Book $book)
+    public function show(Request $request, Book $book)
     {
-        $book->load(['category', 'owner:id,name,role']);
-
-        return response()->json([
-            'book' => $book,
-        ]);
+        $book->load(['category','owner:id,name,role']);
+        $book->quantity=Circulation::available($book,$request->user('sanctum')?->id);
+        return ['book'=>$book];
     }
 
     // [BOOKS] Require the library owner role and a valid category ID.
@@ -72,10 +64,13 @@ class BookController extends Controller
             'author'      => ['required', 'string', 'max:255'],
             'quantity'    => ['required', 'integer', 'min:0'],
             'price'       => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string','max:5000'],
+            'isbn' => ['nullable','regex:/^(?:[0-9]{9}[0-9X]|[0-9]{13})$/'],
         ]);
 
+        $this->categoryAllowed($data['category_id'],$request->user()->id);
         $book = Book::create([
+            'isbn'=>$data['isbn']??null,
             'owner_id'    => $request->user()->id,
             'category_id' => $data['category_id'],
             'title'       => $data['title'],
@@ -107,10 +102,20 @@ class BookController extends Controller
             'author'      => ['sometimes', 'string', 'max:255'],
             'quantity'    => ['sometimes', 'integer', 'min:0'],
             'price'       => ['sometimes', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string','max:5000'],
+            'isbn' => ['nullable','regex:/^(?:[0-9]{9}[0-9X]|[0-9]{13})$/'],
         ]);
 
-        $book->update($data);
+        if (isset($data['category_id'])) $this->categoryAllowed($data['category_id'],$request->user()->id);
+        $book=DB::transaction(function () use ($data,$book) {
+            $locked=Book::lockForUpdate()->findOrFail($book->id);
+            if (isset($data['quantity'])) {
+                abort_if($data['quantity']<$locked->quantity-Circulation::available($locked),409,'الكمية أقل من عدد النسخ المحجوزة.');
+            }
+            $locked->update($data);
+            Circulation::release($locked);
+            return $locked;
+        },3);
 
         return response()->json([
             'message' => 'تم تعديل الكتاب بنجاح',
@@ -128,10 +133,16 @@ class BookController extends Controller
 
         abort_if(\App\Models\OrderItem::where('book_id', $book->id)->exists(),
             409, 'هذا الكتاب مرتبط بطلبات. حدّد الكمية بصفر لإخفائه من الفهرس.');
+        abort_if(DB::table('holds')->where('book_id',$book->id)->exists(),409);
         $book->delete();
 
         return response()->json([
             'message' => 'تم حذف الكتاب بنجاح',
         ]);
+    }
+    private function categoryAllowed($category,$owner): void
+    {
+        abort_unless(DB::table('categories')->where('id',$category)
+            ->where(fn($q)=>$q->whereNull('owner_id')->orWhere('owner_id',$owner))->exists(),403);
     }
 }

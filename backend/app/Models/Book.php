@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Book extends Model
 {
     protected $fillable = [
-    'owner_id',
+    'owner_id', 'isbn',
     'category_id',
     'title',
     'author',
