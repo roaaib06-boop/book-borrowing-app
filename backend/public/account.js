@@ -46,7 +46,8 @@ function applyPreferences(){
   if(!user)return;
   const p=user.preferences||{};
   if(p.size)document.documentElement.style.setProperty('--reading-size',p.size+'%');
-  if(!onDesk&&p.tone)tone(p.tone);
+  if(onDesk)document.documentElement.dataset.deskTone=p.tone||'sage';
+  else if(p.tone)tone(p.tone);
   if(!localStorage.getItem('waraq-language')&&p.lang&&p.lang!==lang()){localStorage.setItem('waraq-language',p.lang);location.reload();}
   refreshBadge();
 }
@@ -123,7 +124,7 @@ function profile(){
     (onDesk?'':'<label>عنوان التسليم<input name="address" maxlength="500" value="'+E(user.address)+'"></label>')+
     '<div class="grid2"><label>اللغة<select name="language">'+opt([['ar','العربية'],['en','English']],lang())+'</select></label>'+
     '<label>حجم الخط<select name="size">'+opt([100,110,120].map(v=>[v,v+'%']),p.size||100)+'</select></label>'+
-    (onDesk?'':'<label>إضاءة المكتبة<select name="tone">'+opt([['night','ليل دافئ'],['sage','أخضر هادئ'],['rose','وردي']],document.documentElement.dataset.tone)+'</select></label><label>هدف القراءة السنوي<input type="number" name="goal" value="'+Number(p.goal||12)+'" min="1" max="999" required></label>')+'</div>'+
+    (onDesk?'<label>مظهر اللوحة<select name="tone">'+opt([['sage','نهاري'],['night','ليلي'],['rose','وردي']],p.tone||'sage')+'</select></label>':'<label>إضاءة المكتبة<select name="tone">'+opt([['night','ليل دافئ'],['sage','أخضر هادئ'],['rose','وردي']],document.documentElement.dataset.tone)+'</select></label><label>هدف القراءة السنوي<input type="number" name="goal" value="'+Number(p.goal||12)+'" min="1" max="999" required></label>')+'</div>'+
     '<label class="tick"><input type="checkbox" name="notifications"'+checked(p.notifications!==false)+'>تفعيل الإشعارات</label>'+
     '<label class="tick"><input type="checkbox" name="history"'+checked(p.history!==false)+'>حفظ سجل البحث والمشاهدة</label><button>حفظ التغييرات</button></form>'+
     '<hr><div class="grid2">'+action('password',user.needs_password?'تعيين كلمة المرور':'تغيير كلمة المرور')+action('sessions','الأجهزة والجلسات')+
@@ -144,7 +145,8 @@ function profile(){
   click('noPhoto',()=>{avatar=null;$('.portrait').hidden=true;$('#portrait').value='';});
   formHandler(async v=>{
     const preferences={lang:v.language,size:v.size,notifications:!!v.notifications,history:!!v.history};
-    if(!onDesk)Object.assign(preferences,{tone:v.tone,goal:Number(v.goal)});
+    preferences.tone=v.tone;
+    if(!onDesk)preferences.goal=Number(v.goal);
     user=(await api('profile','PATCH',{name:v.name,address:v.address,avatar,preferences})).user;
     if(!v.history)localStorage.removeItem('history-'+user.id);
     localStorage.setItem('waraq-language',v.language);location.reload();

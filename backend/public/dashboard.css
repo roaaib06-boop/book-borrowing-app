@@ -145,3 +145,14 @@ dialog::backdrop{background:#0b241e70;backdrop-filter:blur(4px)}
   aside nav button{flex:1;flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+:root[data-desk-tone=rose]{--paper:#fbf2ee;--green:#713f49;--soft:#f4dfdf;--line:#ead9d6}
+[data-desk-tone=rose] aside{background:linear-gradient(150deg,#71404b,#3e252f)}
+:root[data-desk-tone=night]{color-scheme:dark;--paper:#211b19;--ink:#f7ecdb;--muted:#d0bfae;--line:#51403a;--green:#256455;--soft:#3b4e43;--rust:#8b2f24}
+[data-desk-tone=night] aside{background:linear-gradient(145deg,#47302d,#261e1b)}
+[data-desk-tone=night] :is(section,dialog,.metric:not(:first-child),input,select,textarea){background:#302624}
+[data-desk-tone=night] :is(th,tr:hover td){background:#40322f}
+[data-desk-tone=night] :is(.link,button.light){color:#c3efdb}
+[data-desk-tone=night] .error{color:#ffb8a6}
+[data-desk-tone=night] #notice{color:#184339}
+[data-desk-tone=night] #notice.error{color:#922f1b}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
