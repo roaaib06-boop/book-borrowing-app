@@ -76,7 +76,7 @@ class _LiveAddBookState extends State<_LiveAddBook> {
         appBar: AppBar(title: Text(t('إضافة كتاب', 'Add book'))),
         body: _Load<List<Json>>(
           future: _categories,
-          retry: () => setState(() => _categories = widget.api.categories()),
+          retry: () => setState(() { _categories = widget.api.categories(); }),
           show: (categories) {
             if (categories.isEmpty) {
               return Center(

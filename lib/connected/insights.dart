@@ -16,7 +16,7 @@ class _InsightsState extends State<_Insights> {
   late Future<Json> data = fetch();
   Future<Json> fetch() =>
       widget.alerts ? widget.api.alerts() : widget.api.report(range);
-  void refresh() => setState(() => data = fetch());
+  void refresh() => setState(() { data = fetch(); });
   Future<void> choose() async {
     final now = DateTime.now();
     final picked = await showDateRangePicker(

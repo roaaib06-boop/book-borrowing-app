@@ -526,7 +526,7 @@ class _LiveBookDetailsState extends State<_LiveBookDetails> {
       ),
       body: _Load<Json>(
         future: _book,
-        retry: () => setState(() => _book = widget.api.book(widget.id)),
+        retry: () => setState(() { _book = widget.api.book(widget.id); }),
         show: (book) => ListView(
           padding: const EdgeInsets.all(16),
           children: [

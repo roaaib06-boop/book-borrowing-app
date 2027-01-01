@@ -1,0 +1,48 @@
+// Isolated laptop smoke test. Never submits to a real library.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
+  try {
+    const context=await browser.newContext({viewport:{width:1366,height:768}});
+    const reader=await context.newPage(), owner=await context.newPage();
+    const errors=[];
+    for(const page of [reader,owner]){
+      page.setDefaultTimeout(9000);
+      page.on('pageerror',e=>errors.push(e.message));
+    }
+    await reader.goto('http://127.0.0.1:8138/');
+    await reader.locator('#dismiss').click();
+    await reader.locator('#account').click();
+    await reader.locator('#demoReader').click();
+    await reader.locator('#account').filter({hasText:'Smoke reader'}).waitFor();
+    await reader.locator('#search').fill('رِوايات');
+    assert.equal(await reader.locator('[data-book]').count(),5);
+    await reader.locator('#add').click();
+    await reader.locator('#count').filter({hasText:'1'}).waitFor();
+    await reader.locator('#bag').click();
+    await reader.locator('#review').click();
+    await reader.locator('textarea').fill('Demo address');
+    await reader.locator('#confirm').click();
+    await reader.locator('#track').click();
+    const row=reader.locator('#list summary').first();
+    await row.waitFor();
+    const number=(await row.innerText()).match(/#\d+/)[0];
+    assert.match(await row.innerText(),/بانتظار التحضير/);
+    await reader.locator('#close').click();
+    await owner.goto('http://127.0.0.1:8138/dashboard');
+    await owner.locator('#showcaseOwner').click();
+    await owner.locator('tr').filter({hasText:number}).locator('button').click();
+    await owner.locator('#advance').click();
+    await owner.locator('#modal').waitFor({state:'hidden'});
+    await reader.locator('#orders').click();
+    await reader.locator('#list summary').filter({hasText:number}).filter({hasText:'قيد التحضير'}).waitFor();
+    await reader.locator('#close').click();
+    await reader.locator('#locale').click();
+    await reader.getByRole('button',{name:'My loans'}).waitFor();
+    await reader.locator('#account').filter({hasText:'Smoke reader'}).waitFor();
+    assert.equal(await reader.locator('html').getAttribute('dir'),'ltr');
+    assert.deepEqual(errors,[]);
+    console.log('Verified reader cart, owner dashboard, borrower archive, session and LTR in Chrome.');
+  }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

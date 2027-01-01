@@ -12,7 +12,7 @@ class _GuestShelfState extends State<_GuestShelf> {
   String query = '';
   late Future<List<Json>> books = widget.api.books('', byCategory: false);
   void fetch() =>
-      setState(() => books = widget.api.books(query, byCategory: false));
+      setState(() { books = widget.api.books(query, byCategory: false); });
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: readingDirection,
