@@ -2,6 +2,12 @@
 
 تطبيق عربي لاستكشاف الكتب واستعارتها وإدارة المكتبة. تعمل واجهتا القارئ وصاحب المكتبة في المتصفح على اللابتوب. يعتمد الويب وتطبيق Flutter على Laravel وقاعدة البيانات نفسها عند الاتصال بالخادم نفسه.
 
+## حزمة العرض المختبرة
+
+[حزمة اللابتوب كاملة](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53134495464/artifacts/18399512382) · [Android للعرض](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53134495464/artifacts/18400335217) · [Android للمكتبة](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53134495464/artifacts/18399548303) · [سجل البناء](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53134495464)
+
+الحزم مبنية من `e7a7083`. تحتوي الحزمة الكاملة على التطبيقين ولا تحتاجين لتنزيلهما مجدداً. تواريخ انتهاء تنزيلات GitHub المسجلة في 31 كانون الثاني 2027. احتفظي بنسخة أصلية غير مستخدمة للمشاركة. لا تشاركي قاعدة البيانات أو مفاتيح جهازك. بعد انتهاء المدة استخدمي المصدر وأعيدوا البناء.
+
 ## دليل الفريق
 
 - [التشغيل على اللابتوب وAndroid](docs/WINDOWS.md) و[إعداد SMS والبريد وGoogle](docs/SERVICES.md)
