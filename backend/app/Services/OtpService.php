@@ -3,15 +3,15 @@
 namespace App\Services;
 
 use App\Models\Otp;
-use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 
 class OtpService
 {
+    private const TRACCAR_URL = 'https://www.traccar.org/sms/';
+
     public function configured(): bool
     {
         if (config('app.showcase')) {
@@ -21,6 +21,7 @@ class OtpService
         $key = config('services.lending_sms.key') ?: config('services.sms.key');
 
         return match (config('services.lending_sms.driver', 'custom')) {
+            'traccar' => filled(config('services.lending_sms.key')),
             'smsgate' => filled(config('services.lending_sms.username')) && filled(config('services.lending_sms.password')),
             'custom' => filled($key) && is_string($url) && parse_url($url, PHP_URL_SCHEME) === 'https'
                 && filled(parse_url($url, PHP_URL_HOST)),
@@ -35,7 +36,15 @@ class OtpService
             return false;
         }
         $driver = config('services.lending_sms.driver', 'custom');
-        $client = Http::acceptJson()->connectTimeout(3)->timeout(8)->withoutRedirecting();
+        $client = Http::acceptJson()->connectTimeout(10)->timeout(14)->withoutRedirecting();
+        // XAMPP can ship a CA bundle even when PHP has no configured trust file.
+        // Never disable certificate or hostname validation. No retries on ambiguous failures.
+        if (PHP_OS_FAMILY === 'Windows' && !ini_get('curl.cainfo') && !ini_get('openssl.cafile')) {
+            $bundle = dirname(PHP_BINARY, 2).'/apache/bin/curl-ca-bundle.crt';
+            if (is_file($bundle)) {
+                $client->withOptions(['verify' => $bundle]);
+            }
+        }
         $code = (string) random_int(10000, 99999);
         $destination = $phone;
         $prefix = config('services.lending_sms.country_code');
@@ -45,7 +54,11 @@ class OtpService
 
         try {
             $text = "رمز دخول مكتبتك: $code. صالح لعشر دقائق. لا تشاركه.";
-            if ($driver === 'smsgate') {
+            if ($driver === 'traccar') {
+                // Use the device token only at the official endpoint, never at a configurable URL.
+                $response = $client->withHeaders(['Authorization' => config('services.lending_sms.key')])
+                    ->post(self::TRACCAR_URL, ['to' => $destination, 'message' => $text]);
+            } elseif ($driver === 'smsgate') {
                 $username = config('services.lending_sms.username');
                 $password = config('services.lending_sms.password');
                 $response = $client->withBasicAuth($username, $password)
@@ -62,6 +75,13 @@ class OtpService
                 return false;
             }
             if (!$response->successful() || $response->json('success') === false
+                || ($driver === 'traccar' && (
+                    in_array($response->json('success'), [0, '0', 'false'], true)
+                    || (int) $response->json('failure', 0) > 0
+                    || filled($response->json('error')) || filled($response->json('results.0.error'))
+                    || str_contains(strtolower($response->header('Content-Type') ?? ''), 'text/html')
+                    || preg_match('/^\s*(?:error|failed|invalid|unauthorized|false)\b/i', $response->body())
+                ))
                 || in_array(strtolower((string) $response->json('status')), ['failed', 'error'], true)
                 || strtolower((string) $response->json('state')) === 'failed') {
                 return false;
