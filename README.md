@@ -4,9 +4,9 @@
 
 ## حزمة العرض المختبرة
 
-[حزمة اللابتوب كاملة](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53138569419/artifacts/18401501779) · [Android للعرض](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53138569419/artifacts/18401850716) · [Android للمكتبة](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53138569419/artifacts/18401477077) · [سجل البناء](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53138569419)
+[حزمة اللابتوب كاملة](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53179597561/artifacts/18417987887) · [Android للعرض](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53179597561/artifacts/18417673824) · [Android للمكتبة](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53179597561/artifacts/18418535048) · [سجل البناء](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53179597561)
 
-تتضمن هذه الحزم دعم Traccar. للحصول على أحدث تعديلات الإدارة ودعوة أول مالك افتحي [آخر عمليات البناء](https://github.com/roaaib06-boop/book-borrowing-app/actions/workflows/library.yml?query=branch%3Acodex%2Flending-upgrade) واختاري حزمة Waraq-Laptop بعد نجاح مهمة mobile. الحزم أعلاه مبنية من `070893d`. تحتوي الحزمة الكاملة على التطبيقين ولا تحتاجين لتنزيلهما مجدداً. تواريخ انتهاء تنزيلات GitHub المسجلة في 31 كانون الثاني 2027. احتفظي بنسخة أصلية غير مستخدمة للمشاركة. لا تشاركي قاعدة البيانات أو مفاتيح جهازك. بعد انتهاء المدة استخدمي المصدر وأعيدوا البناء.
+الحزمة مبنية من `f6ce502` وتشمل عرض الحسابين من نفس التبويب، ودعوة المالك الأول ودعم Traccar. يتطلب تنزيل حزم GitHub تسجيل الدخول. تنتهي صلاحية التنزيل في 31 كانون الثاني 2027. لا تشاركي ملف الإعدادات أو قاعدة البيانات الشخصية مع الحزمة.
 
 ## دليل الفريق
 
