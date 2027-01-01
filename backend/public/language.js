@@ -16,6 +16,11 @@ const dictionary=new Map((
 ).split('\n').map(l=>l.split('|')));
 dictionary.set(policyText,'Your phone verifies your identity and your address is used for delivery. The library sees order and contact details. Notes are private. Reviews are shared only with permission. Pay on delivery and return by the due date. Deletion retains anonymous financial records.');
 for(const entry of [
+  'فتح واجهة المستعير|Open borrower view',
+  'واجهة المستعير|Borrower view',
+  'العودة إلى لوحة الإدارة|Back to dashboard',
+  'نسخة العرض|Demo',
+  'حساب مستقل|Separate account',
   'أدخل الرمز المكوّن من خمسة أرقام.|Enter the five-digit code.',
   'أدخل عنوان التسليم.|Enter your delivery address.',
   'أزيل الكتاب من رفّك|Removed from favorites',

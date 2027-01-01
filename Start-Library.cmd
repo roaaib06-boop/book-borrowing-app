@@ -22,13 +22,13 @@ if not errorlevel 1 goto :ready
 echo Configure the existing gateway in backend\.env or use SMSGate for this session.
 choice /C YN /M "Enter SMSGate credentials for this session only"
 if errorlevel 2 goto :ready
-powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $name=Read-Host 'SMSGate username'; $secret=Read-Host 'SMSGate password' -AsSecureString; if ([string]::IsNullOrWhiteSpace($name) -or $secret.Length -eq 0) { exit 1 }; Start-Process 'http://127.0.0.1:8137/'; $env:LENDING_SMS_DRIVER='smsgate'; $env:SMSGATE_USERNAME=$name; $env:SMSGATE_PASSWORD=([System.Net.NetworkCredential]::new('', $secret)).Password; php -S 127.0.0.1:8137 -t public; exit $LASTEXITCODE"
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $name=Read-Host 'SMSGate username'; $secret=Read-Host 'SMSGate password' -AsSecureString; if ([string]::IsNullOrWhiteSpace($name) -or $secret.Length -eq 0) { exit 1 }; Start-Process 'http://127.0.0.1:8137/dashboard'; $env:LENDING_SMS_DRIVER='smsgate'; $env:SMSGATE_USERNAME=$name; $env:SMSGATE_PASSWORD=([System.Net.NetworkCredential]::new('', $secret)).Password; php -S 127.0.0.1:8137 -t public; exit $LASTEXITCODE"
 if errorlevel 1 goto :failed
 exit /b
 :ready
 echo Reader     http://127.0.0.1:8137/
 echo Dashboard  http://127.0.0.1:8137/dashboard
-start "" "http://127.0.0.1:8137/"
+start "" "http://127.0.0.1:8137/dashboard"
 php -S 127.0.0.1:8137 -t public
 exit /b
 :failed

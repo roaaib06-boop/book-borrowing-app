@@ -30,7 +30,6 @@ echo Reader     http://127.0.0.1:8138/
 echo Dashboard  http://127.0.0.1:8138/dashboard
 echo Leave this window open during the presentation. Press Ctrl+C to stop.
 start "" "http://127.0.0.1:8138/dashboard"
-start "" "http://127.0.0.1:8138/"
 php -S 127.0.0.1:8138 -t public
 exit /b
 :missing

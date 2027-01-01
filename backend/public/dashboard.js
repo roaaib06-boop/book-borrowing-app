@@ -200,3 +200,26 @@ if($('#showcaseOwner')){
     finally{$('#showcaseOwner').disabled=false;}
   };
 }
+
+// Mount the normal reader application, never the owner's identity or a borrower selected by ID.
+// The two clients keep their own role-bound cookies and API checks.
+const readerSpace = $('#readerSpace');
+function openReaderSpace(){
+  if(readerSpace.open || pending) return;
+  const frame=document.createElement('iframe');
+  frame.title=tr('واجهة المستعير');
+  frame.src='/';
+  frame.addEventListener('load',()=>{
+    // A newly verified owner can land on /dashboard after signing up from the reader form.
+    if(frame.contentWindow.location.pathname==='/dashboard')location.reload();
+  });
+  $('#readerMount').replaceChildren(frame);
+  readerSpace.showModal();
+}
+document.querySelectorAll('[data-open-reader]').forEach(el=>el.addEventListener('click',openReaderSpace));
+$('#backToDesk').onclick=()=>readerSpace.close();
+readerSpace.addEventListener('close',()=>{
+  $('#readerMount').replaceChildren();
+  if(document.documentElement.lang!==lang()){location.reload();return;}
+  if(user?.role==='owner')reloadData();
+});

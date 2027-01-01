@@ -40,7 +40,7 @@
     <div class="row" id="retries" hidden><button type="button" class="light" id="resend">إعادة الإرسال</button><button type="button" class="link" id="editPhone">تغيير الرقم</button></div>
     @endif
     <span id="loginError" class="error" role="alert"></span>
-    <a class="link" href="/">العودة إلى الرفوف</a>
+    <button type="button" class="light reader-switch" data-open-reader aria-haspopup="dialog"><svg aria-hidden="true"><use href="#brand"/></svg>فتح واجهة المستعير</button>
   </form>
 </main>
 <div id="workspace" hidden>
@@ -61,7 +61,9 @@
   <main class="content">
     <header>
       <div><small id="today"></small><h1 id="page"></h1></div>
-      <div class="row"><button id="refreshData" class="light" aria-label="تحديث البيانات" title="تحديث"><svg><use href="#refresh"/></svg></button>
+      <div class="row">
+      <button id="openReader" type="button" data-open-reader aria-haspopup="dialog"><svg aria-hidden="true"><use href="#brand"/></svg>فتح واجهة المستعير</button>
+      <button id="refreshData" class="light" aria-label="تحديث البيانات" title="تحديث"><svg><use href="#refresh"/></svg></button>
       <button id="newCategory" class="light">تصنيف جديد</button>
       <button id="newBook"><svg><use href="#plus"/></svg>إضافة كتاب</button></div>
     </header>
@@ -79,5 +81,17 @@
 <dialog id="modal" aria-labelledby="modalHeading">
   <header><h2 id="modalHeading"></h2><button class="light" id="close" aria-label="إغلاق" type="button">×</button></header>
   <div id="body"></div><p class="error" role="alert" id="modalError"></p>
+</dialog>
+<dialog id="readerSpace" aria-labelledby="readerHeading">
+  <div class="reader-strip">
+    <strong id="readerHeading"><svg aria-hidden="true"><use href="#brand"/></svg>واجهة المستعير</strong>
+    @if(config('app.showcase'))
+      <span class="demo-mark">نسخة العرض</span>
+    @else
+      <span>حساب مستقل</span>
+    @endif
+    <button type="button" id="backToDesk" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>العودة إلى لوحة الإدارة</button>
+  </div>
+  <div id="readerMount"></div>
 </dialog>
 </body></html>
