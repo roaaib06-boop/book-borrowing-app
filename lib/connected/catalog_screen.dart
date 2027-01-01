@@ -14,6 +14,7 @@ class _LiveCatalog extends StatefulWidget {
 // [F2] حالة الفهرس
 class _LiveCatalogState extends State<_LiveCatalog> {
   bool savedOnly = false;
+  bool _includeUnavailable = false;
   final saved = <int>{};
   final changing = <int>{};
   final alerts = ValueNotifier<List<Json>>([]);
@@ -314,6 +315,23 @@ class _LiveCatalogState extends State<_LiveCatalog> {
                   : t('عنوان الكتاب أو المؤلف', 'Title or author'),
               onSubmitted: (_) => _refresh(),
               trailing: [
+                if (!widget.api.isOwner)
+                  IconButton(
+                    tooltip: _includeUnavailable
+                        ? t('المتاح فقط', 'Available only')
+                        : t(
+                            'عرض الكتب النافدة أيضاً',
+                            'Include unavailable books',
+                          ),
+                    icon: Icon(
+                      _includeUnavailable
+                          ? Icons.inventory_2
+                          : Icons.inventory_2_outlined,
+                    ),
+                    onPressed: () => setState(
+                      () => _includeUnavailable = !_includeUnavailable,
+                    ),
+                  ),
                 IconButton(
                   tooltip: t('بحث', 'Search'),
                   // [F2] تنفيذ البحث بالزر
@@ -351,7 +369,13 @@ class _LiveCatalogState extends State<_LiveCatalog> {
           child: _Load<List<Json>>(
             future: _books,
             retry: _refresh,
-            show: (books) {
+            show: (allBooks) {
+              final books =
+                  savedOnly || _includeUnavailable || widget.api.isOwner
+                  ? allBooks
+                  : allBooks
+                        .where((b) => (b['quantity'] as int? ?? 1) > 0)
+                        .toList();
               // [F2] المفضلة فارغة أو لا توجد نتائج
               if (books.isEmpty) {
                 return Center(
@@ -526,7 +550,9 @@ class _LiveBookDetailsState extends State<_LiveBookDetails> {
       ),
       body: _Load<Json>(
         future: _book,
-        retry: () => setState(() { _book = widget.api.book(widget.id); }),
+        retry: () => setState(() {
+          _book = widget.api.book(widget.id);
+        }),
         show: (book) => ListView(
           padding: const EdgeInsets.all(16),
           children: [

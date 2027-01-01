@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Book;
+use App\Services\Circulation;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,8 @@ class LibraryController extends Controller
     public function favorites(Request $request)
     {
         $ids = DB::table('favorites')->where('user_id', $request->user()->id)->pluck('book_id');
-        return response()->json(['books' => Book::with('category')->whereIn('id', $ids)->orderBy('title')->get()]);
+        $books=Book::with(['category','owner:id,name'])->whereIn('id',$ids)->orderBy('title')->get();
+        return response()->json(['books'=>Circulation::catalog($books,$request->user()->id)]);
     }
 
     public function save(Request $request, Book $book)

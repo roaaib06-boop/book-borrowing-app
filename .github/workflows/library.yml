@@ -125,3 +125,54 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      APP_ENV: local
+      APP_SHOWCASE: 'true'
+      APP_DEBUG: 'false'
+      DB_CONNECTION: sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, mbstring
+          coverage: none
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+      - name: Start isolated showcase
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          composer install --prefer-dist --no-interaction --no-progress
+          php artisan key:generate
+          touch database/showcase.sqlite
+          php artisan migrate --no-interaction
+          php artisan db:seed --class=ShowcaseSeeder --no-interaction
+          php -S 127.0.0.1:8138 -t public > "$RUNNER_TEMP/laravel.log" 2>&1 &
+      - run: flutter pub get
+      - name: Exercise the application on Android with a clean test database
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager 'system-images;android-35;google_apis;x86_64' > "$RUNNER_TEMP/sdk.log"
+          echo no | avdmanager create avd --force --name WaraqCI --package 'system-images;android-35;google_apis;x86_64' --device pixel_5
+          if [ ! -w /dev/kvm ]; then
+            if ! command -v setfacl > /dev/null; then sudo apt-get install -y acl; fi
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          adb start-server
+          emulator -avd WaraqCI -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -port 5554 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'tail -20 "$RUNNER_TEMP/emulator.log"' ERR
+          timeout 210 bash -c 'while [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" != "1" ]; do sleep 3; done'
+          adb -s emulator-5554 shell input keyevent 82
+          flutter test integration_test/laptop_test.dart -d emulator-5554 --dart-define=BOOK_LENDING_API_URL=http://10.0.2.2:8138
