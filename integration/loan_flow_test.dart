@@ -69,6 +69,10 @@ void main() {
           },
       ];
       final oid = (await api.checkout(lines, 'Demo address')).single;
+      final temp = Platform.environment['RUNNER_TEMP'];
+      if (temp != null) {
+        await File('$temp/waraq-loan-id').writeAsString(oid.toString());
+      }
       expect(await api.cart(), isEmpty);
       await expectLater(
         api.setOrderStatus(oid, 'received'),

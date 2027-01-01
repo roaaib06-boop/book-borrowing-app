@@ -1,10 +1,10 @@
 # سجل التحقق
 
-[تشغيل GitHub للنسخة a732bb5](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53132816202) يحتوي نتائج كل مهمة على حدة. نجحت ثلاث مهام، وتعثر اختبار المحاكي عند محاولة اختيار زر قبل تحميل النتائج. عُدّل الاختبار لينتظر وجود الأزرار قبل اختيار أول زر. راجعي [أحدث تشغيل للفرع](https://github.com/roaaib06-boop/book-borrowing-app/actions/workflows/library.yml?query=branch%3Acodex%2Flending-upgrade) لنتيجة الإعادة.
+[تشغيل النسخة 658c754](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53133907060) يتضمن اختبارات الحسابات والمخزون الخمسة الإضافية. [التشغيل السابق](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53132816202) وثّق الفحوص الأساسية وتعثر اختبار المحاكي عند اختيار أول زر قبل اكتمال تحميل الكتب. عُدّل الاختبار لينتظر وجود الأزرار. [عمليات تشغيل الفرع](https://github.com/roaaib06-boop/book-borrowing-app/actions/workflows/library.yml?query=branch%3Acodex%2Flending-upgrade) تعرض حالة كل مهمة بشكل مستقل.
 
 | النطاق | طريقة الفحص | النتيجة المسجلة |
 |---|---|---|
-| Laravel وSQLite | `cd backend` ثم `php artisan test` على قاعدة اختبارات منفصلة | 19 اختباراً ناجحاً، 202 تحقّق. [ملفات الاختبار](../backend/tests/Feature) |
+| Laravel وSQLite | `cd backend` ثم `php artisan test` على قاعدة اختبارات منفصلة | 24 اختباراً ناجحاً، 239 تحقّقاً. [ملفات الاختبار](../backend/tests/Feature) |
 | Flutter | من الجذر `flutter analyze` و`flutter test` | التحليل بلا مشاكل و10 اختبارات ناجحة |
 | تكامل العميل | [loan_flow_test.dart](../integration/loan_flow_test.dart) عميل Flutter يتصل عبر HTTP بخادم Laravel مع بيانات عرض مستقلة | نجح اختبار دورة طلب كتابين بموعدين، تغيير الحالة والخصم والإرجاع والخروج واستعادة الجلسة |
 | Chrome | [browser.cjs](../integration/browser.cjs) عبر Playwright بعرض 1366 وارتفاع 768 | نجحت السلة والتأكيد وتحديث حالة المالك والأرشيف واللغة والجلسة. جرى إصلاح فتح الأرشيف بعد فشل سابق |
@@ -15,6 +15,7 @@
 
 ## كيف منعرف إن الاختبار بيغطي المطلوب؟
 
+- [IdentityAndInventoryTest](../backend/tests/Feature/IdentityAndInventoryTest.php) نجح في رفض إضافة كتاب من المستعير وتعديل كتاب مكتبة أخرى، وفحص الإنشاء والتعديل والحذف للمالك. ثبت أيضاً منع إغلاق حساب عليه طلب، وإبطال الرمز المنتهي، وعدم تكرار تذكير التأخر، وربط Google بحساب موجود باستجابات محاكاة فقط.
 - [LendingFlowTest](../backend/tests/Feature/LendingFlowTest.php) يفحص تحديات التحقق وتبديل الأرقام وفشل البوابة وتغيّر كلمة المرور وإلغاء الجلسات والسلة. طلبات بوابة الرسائل محاكاة، ولا يوجد إثبات تسليم SMS.
 - [LifecycleTest](../backend/tests/Feature/LifecycleTest.php) يفحص منع المستعير وعزل البيانات والتأثير الوحيد على المخزون والتمديد والبحث. [ReaderServicesTest](../backend/tests/Feature/ReaderServicesTest.php) يفحص الاسترداد والخصوصية والدعم وطابور الانتظار.
 - [LibraryTest](../backend/tests/Feature/LibraryTest.php) يفحص الرف وفترة التقارير والتنبيهات. خطوات إعادة تشغيل اختبارات التكامل والبيئة المعزولة موجودة في [ملف CI](../.github/workflows/library.yml). لا توجّهي الاختبارات لخادم المكتبة الفعلي.
