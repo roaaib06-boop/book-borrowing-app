@@ -42,6 +42,15 @@ jobs:
           channel: stable
           flutter-version: '3.47.9'
           cache: true
+      - name: Check Windows script syntax and Postman JSON
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path tools/Start-Full.ps1).Path,[ref]$tokens,[ref]$errors)
+          if ($errors.Count) { throw ($errors | Out-String) }
+          $collection = Get-Content docs/book-lending.postman_collection.json -Raw | ConvertFrom-Json
+          if (!$collection.item.Count) { throw 'Empty collection' }
       - name: Start isolated showcase
         working-directory: backend
         run: |
@@ -83,11 +92,36 @@ jobs:
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+      - run: cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/Waraq-Live.apk"
       - name: Isolated Android demonstration build
         run: flutter build apk --debug --dart-define=BOOK_LENDING_API_URL=http://10.0.2.2:8138
       - uses: actions/upload-artifact@v4
         with:
           name: Waraq-Android-Showcase
           path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring
+          coverage: none
+      - name: Package clean source, PHP dependencies and both emulator builds
+        run: |
+          mkdir -p "$RUNNER_TEMP/Waraq"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/Waraq"
+          cp "$RUNNER_TEMP/Waraq-Live.apk" "$RUNNER_TEMP/Waraq/"
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/Waraq/Waraq-Showcase.apk"
+          cd "$RUNNER_TEMP/Waraq/backend"
+          composer install --prefer-dist --no-interaction --no-dev --no-progress --no-scripts
+          test -f vendor/autoload.php
+          test ! -f .env
+          test ! -f database/database.sqlite
+          test ! -f database/showcase.sqlite
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Waraq-Laptop
+          path: ${{ runner.temp }}/Waraq/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 30

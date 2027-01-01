@@ -9,15 +9,21 @@ const assert=require('node:assert/strict');
     const errors=[];
     for(const page of [reader,owner]){
       page.setDefaultTimeout(9000);
-      page.on('pageerror',e=>errors.push(e.message));
+      page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
     }
     await reader.goto('http://127.0.0.1:8138/');
     await reader.locator('#dismiss').click();
     await reader.locator('#account').click();
     await reader.locator('#demoReader').click();
     await reader.locator('#account').filter({hasText:'Smoke reader'}).waitFor();
+    await reader.locator('#modal').waitFor({state:'hidden'});
     await reader.locator('#search').fill('رِوايات');
+    assert.equal(await reader.locator('#search').inputValue(),'رِوايات');
+    await reader.locator('#summary').filter({hasText:'5 كتب'}).waitFor();
     assert.equal(await reader.locator('[data-book]').count(),5);
+    const names=await reader.locator('[data-book]').evaluateAll(els=>els.map(e=>e.getAttribute('aria-label')));
+    await reader.locator('#search').fill('Novels');
+    assert.deepEqual(await reader.locator('[data-book]').evaluateAll(els=>els.map(e=>e.getAttribute('aria-label'))),names);
     await reader.locator('#add').click();
     await reader.locator('#count').filter({hasText:'1'}).waitFor();
     await reader.locator('#bag').click();
