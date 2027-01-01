@@ -164,12 +164,21 @@ jobs:
         run: |
           set -eu
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           sdkmanager 'system-images;android-35;google_apis;x86_64' > "$RUNNER_TEMP/sdk.log"
-          echo no | avdmanager create avd --force --name WaraqCI --package 'system-images;android-35;google_apis;x86_64' --device pixel_5
+          echo no | avdmanager create avd --path "$ANDROID_AVD_HOME/WaraqCI.avd" --force --name WaraqCI --package 'system-images;android-35;google_apis;x86_64' --device pixel_5
           if [ ! -w /dev/kvm ]; then
             if ! command -v setfacl > /dev/null; then sudo apt-get install -y acl; fi
             sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           fi
+          if [ ! -f "$ANDROID_AVD_HOME/WaraqCI.ini" ]; then
+            test -f "$ANDROID_AVD_HOME/WaraqCI.avd/config.ini"
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/WaraqCI.avd" > "$ANDROID_AVD_HOME/WaraqCI.ini"
+          fi
+          emulator -list-avds | grep -Fx WaraqCI
           adb start-server
           emulator -avd WaraqCI -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -port 5554 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           trap 'tail -20 "$RUNNER_TEMP/emulator.log"' ERR
