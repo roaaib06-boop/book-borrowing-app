@@ -37,11 +37,23 @@ class _MainAppState extends State<MainApp> {
       : LendingApi(Uri.parse(_apiUrl));
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: english,
-    builder: (context, en, child) => MaterialApp(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([english, nightMode]),
+    builder: (context, child) => MaterialApp(
+      themeMode: nightMode.value ? ThemeMode.dark : ThemeMode.light,
+      darkTheme: ThemeData(
+        fontFamily: 'Tajawal',
+        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xffe6b778),
+          brightness: Brightness.dark,
+          surface: const Color(0xff2e2221),
+        ),
+      ),
       debugShowCheckedModeBanner: false,
-      locale: _api == null ? const Locale('en') : Locale(en ? 'en' : 'ar'),
+      locale: _api == null
+          ? const Locale('en')
+          : Locale(english.value ? 'en' : 'ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: libraryTheme,

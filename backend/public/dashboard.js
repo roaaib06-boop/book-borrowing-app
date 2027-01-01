@@ -12,7 +12,7 @@ const options=(entries,selected)=>entries.map(([value,name])=>'<option value="'+
 const tag=(text,kind='')=>'<span class="tag '+E(kind)+'">'+E(text)+'</span>';
 function configure(){
   const books=state.tab==='books';
-  $('#filter').innerHTML=options(books?[['','كل التصنيفات'],['out','نفدت الكمية'], ...state.categories.map(c=>[c.id,category(c.name)])]:
+  $('#filter').innerHTML=options(books?[['','كل التصنيفات'],['out','نفدت الكمية'], ...state.categories.map(c=>[c.id,genreName(c)])]:
       [['','كل الحالات'],['unpaid','غير مدفوع'],...Object.entries(statusNames)]);
   $('#sort').innerHTML=options(books?[['new','الأحدث'],['title','حسب العنوان'],['quantity','الأقل توفراً']]:
       [['new','الأحدث'],['old','الأقدم']]);
@@ -78,13 +78,13 @@ function orderRow(o){
 }
 function bookRow(b){
   const qty=Number(b.quantity);
-  return ['<div><b>'+E(b.title)+'</b><small>'+E(b.author)+'</small></div>',E(category(b.category?.name)),
+  return ['<div><b>'+E(b.title)+'</b><small>'+E(b.author)+'</small></div>',E(genreName(b.category)),
     tag(qty,qty===0?'zero':qty<3?'low':''),money(b.price),
     '<button class="light" data-do="edit" data-id="'+Number(b.id)+'">تعديل</button>'];
 }
 function render(){
   const {tab, orders, books, report}=state;
-  const query=$('#search').value.trim().toLowerCase(),filter=$('#filter').value,sort=$('#sort').value;
+  const query=searchText($('#search').value),filter=$('#filter').value,sort=$('#sort').value;
   const open=orders.filter(o=>o.status==='pending').length;
   $('#badge').hidden=!open;$('#badge').textContent=open;
   const labels=['الطلب','المستعير','التاريخ','الحالة','الدفع','الإجراء'];
@@ -103,7 +103,7 @@ function render(){
     rows.sort((a,b)=>sort==='old'?a.id-b.id:b.id-a.id);
     html=table('طلبات المكتبة',labels,rows.map(orderRow));
   }else if(tab==='books'){
-    const rows=books.filter(b=>[b.title,b.author,b.category?.name,category(b.category?.name)].join(' ').toLowerCase().includes(query)&&
+    const rows=books.filter(b=>searchText([b.title,b.author,b.category?.name,b.category?.name_ar,b.category?.name_en,b.isbn].join(' ')).includes(query)&&
       (!filter||(filter==='out'?Number(b.quantity)===0:String(b.category_id)===filter)));
     rows.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'ar'):sort==='quantity'?a.quantity-b.quantity:b.id-a.id);
     html=table('الفهرس والمخزون',['الكتاب','التصنيف','الكمية','السعر','الإجراء'],rows.map(bookRow));
@@ -111,7 +111,7 @@ function render(){
     html=graph('عدد الطلبات حسب الحالة',report.orders.map(x=>[statusNames[x.status],x.total]))+
       graph('النسخ المرسلة والمستلمة',report.books.map(x=>[x.title,x.copies]));
   }
-  $('#data').innerHTML=html;
+  $('#data').innerHTML=html;$('#export').disabled=!report;
 }
 async function save(path,method,payload,message){
   await api(path,method,payload);
@@ -122,9 +122,10 @@ function editBook(book={}){
   modal(id?'تعديل الكتاب':'إضافة كتاب','<form class="stack">'+
     '<label>عنوان الكتاب<input name="title" maxlength="255" value="'+E(book.title)+'" required></label>'+
     '<label>المؤلف<input name="author" maxlength="255" value="'+E(book.author)+'" required></label>'+
-    '<label>التصنيف<select name="category_id" required>'+options([['','اختر التصنيف'],...state.categories.map(c=>[c.id,category(c.name)])],book.category_id)+'</select></label>'+
+    '<label>التصنيف<select name="category_id" required>'+options([['','اختر التصنيف'],...state.categories.map(c=>[c.id,genreName(c)])],book.category_id)+'</select></label>'+
     '<div class="row"><label>السعر بالليرة<input type="number" step=".01" name="price" min="0" max="99999999.99" value="'+E(book.price)+'" required></label>'+
     '<label>عدد النسخ<input type="number" name="quantity" min="0" value="'+E(book.quantity)+'" required></label></div>'+
+    '<label>ISBN<input name="isbn" pattern="[0-9]{9}[0-9X]|[0-9]{13}" maxlength="13" value="'+E(book.isbn)+'"></label>'+
     '<label>الوصف<textarea rows="3" name="description" required>'+E(book.description)+'</textarea></label>'+
     '<div class="row"><button>حفظ الكتاب</button>'+(id?'<button type="button" class="danger" id="remove">حذف الكتاب</button>':'')+'</div></form>');
   formHandler(values=>save(id?'books/'+id:'books',id?'PUT':'POST',values,'تمّ حفظ الكتاب.'));
@@ -147,13 +148,14 @@ function editOrder(o){
     try{await save('orders/'+o.id+'/'+path,'PATCH',data,'تم تحديث الطلب #'+o.id);}
     catch(e){$('#modalError').textContent=e.message;}finally{pending=false;}
   };
+  bindReturns(o);
   if(next)$('#advance').onclick=()=>update('status',{status:next});
   $('#payment').onclick=()=>update('payment-status',{payment_status:paid?'unpaid':'paid'});
 }
 $('#newCategory').onclick=()=>{
-  modal('تصنيف جديد','<form class="stack"><label>اسم التصنيف<input name="name" required maxlength="100"></label><button>إضافة التصنيف</button></form>');
+  modal('تصنيف جديد','<form class="stack"><label>اسم التصنيف<input name="name" required maxlength="100"></label><label>العربية<input required name="name_ar" maxlength="100"></label><label>English<input required name="name_en" maxlength="100"></label><button>إضافة التصنيف</button></form>');
   formHandler(values=>{
-    if(state.categories.some(c=>category(c.name)===values.name.trim()||c.name.toLowerCase()===values.name.trim().toLowerCase()))throw Error('هذا التصنيف موجود.');
+    if(state.categories.some(c=>genreName(c)===values.name.trim()||c.name.toLowerCase()===values.name.trim().toLowerCase()))throw Error('هذا التصنيف موجود.');
     return save('categories','POST',values,'تمت إضافة التصنيف.');
   });
 };
@@ -191,7 +193,7 @@ session().then(showWorkspace).catch(e=>$('#loginError').textContent=e.message);
 if($('#showcaseOwner')){
   $('#showcaseOwner').onclick=async()=>{
     $('#showcaseOwner').disabled=true;
-    try{await showcase('owner');await showWorkspace();}
+    try{await showcase('owner');refreshBadge();await showWorkspace();}
     catch(e){$('#loginError').textContent=e.message;}
     finally{$('#showcaseOwner').disabled=false;}
   };

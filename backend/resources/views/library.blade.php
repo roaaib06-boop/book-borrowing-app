@@ -5,7 +5,11 @@
   <title>وَرَق · مكتبة الاستعارة</title>
   <link rel="stylesheet" href="/dashboard.css">
   <link rel="stylesheet" href="/shelf.css">
-  <script defer src="/shared.js"></script><script defer src="/covers.js"></script><script defer src="/shelf.js"></script>
+  <link rel="stylesheet" href="/plus.css">
+  <script defer src="/shared.js"></script>
+  <script defer src="/account.js"></script>
+  <script defer src="/community.js"></script>
+  <script defer src="/language.js"></script><script defer src="/covers.js"></script><script defer src="/shelf.js"></script><script defer src="/reader-plus.js"></script>
 </head>
 <body class="reader" data-showcase="{{ config('app.showcase') ? 1 : 0 }}">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -27,10 +31,10 @@
   <nav aria-label="المكتبة">
     <button id="browse" aria-pressed="true">استكشاف</button>
     <button id="favorites">رفّي</button>
-    <button id="orders">طلباتي</button>
+    <button id="reading">مساحة القراءة</button> <button id="orders">طلباتي</button>
   </nav>
   <div class="row tools">
-    <button id="account"><svg><use href="#profile"/></svg><span>تسجيل الدخول</span></button>
+    <button id="locale" lang="en" aria-label="English">EN</button> <button id="account"><svg><use href="#profile"/></svg><span>تسجيل الدخول</span></button>
     <button id="alerts" aria-label="التنبيهات" title="التنبيهات"><svg><use href="#bell"/></svg></button>
     <button id="bag"><svg><use href="#cart"/></svg>السلة <b id="count">0</b></button>
   </div>
@@ -38,14 +42,15 @@
 <main class="room">
   <div class="titlebar">
     <div><h1 id="heading">رفوف المكتبة</h1><span id="summary" aria-live="polite"></span></div>
-    <label class="finder"><svg><use href="#find"/></svg><input type="search" id="search" placeholder="ابحث عن كتاب، مؤلّف أو تصنيف" aria-label="البحث في المكتبة"></label>
-    <div class="tone row" aria-label="إضاءة المكتبة">
+    <label class="finder"><svg><use href="#find"/></svg><input type="search" id="search" list="suggest" maxlength="150" placeholder="ابحث عن كتاب، مؤلّف أو تصنيف" aria-label="البحث في المكتبة"></label>
+    <datalist id="suggest"></datalist>
+    <div class="tone row"  aria-label="إضاءة المكتبة">
       <button data-tone="night" title="ليل دافئ" aria-label="ليل دافئ"></button>
       <button data-tone="sage" title="أخضر هادئ" aria-label="أخضر هادئ"></button>
       <button data-tone="rose" title="وردي" aria-label="وردي"></button>
     </div>
   </div>
-  <div id="genres" aria-label="التصنيفات"></div>
+  <div class="smartbar"><button id="refine">تصفية و ISBN</button><button id="help">مساعدة</button><div id="genres"  aria-label="التصنيفات"></div></div>
   <div class="desk">
     <div class="shelf-area">
       <div class="shelf-tools row">

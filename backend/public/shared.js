@@ -9,7 +9,7 @@ const statusNames = {pending:'بانتظار التحضير', preparing:'قيد 
 const money = value => new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(value)+' ل.س';
 const calendar = date => [date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 const latin = value => value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)%16));
-const shortDate = value => value ? new Date(value).toLocaleDateString('ar-SY-u-nu-latn',{day:'numeric', month:'short',year:'numeric'}) : '—';
+const shortDate = value => value ? new Date(value).toLocaleDateString(document.documentElement.lang==='en'?'en-GB':'ar-SY-u-nu-latn',{day:'numeric', month:'short',year:'numeric'}) : '—';
 const icon = name => '<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
 const sessionKey = location.pathname.startsWith('/dashboard') ? 'waraq-owner' : 'waraq-reader';
 let token = sessionStorage.getItem(sessionKey) || '', user = null;
@@ -18,7 +18,7 @@ function clearSession(){
   sessionStorage.removeItem(sessionKey); token = ''; user = null;
 }
 async function api(path, method='GET', payload) {
-  const headers = {Accept:'application/json','Content-Type':'application/json'};
+  const headers = {'X-Waraq':sessionKey==='waraq-owner'?'owner':'borrower',Accept:'application/json','Content-Type':'application/json'};
   if(token) headers.Authorization = 'Bearer '+token;
   const response = await fetch('/api/'+path,{method,headers,body:JSON.stringify(payload),cache:'no-store',signal:AbortSignal.timeout(18000)})
     .catch(()=>{throw Error('تعذّر الاتصال بالخادم. تحقق من الشبكة وحاول مجدداً.');});
@@ -68,6 +68,7 @@ function password(){
     '<label>كلمة المرور الجديدة<input type="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>'+
     '<label>تأكيد كلمة المرور<input name="password_confirmation" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>'+
     '<small>استخدم ثمانية محارف على الأقل. سيتم تسجيل الخروج من الجلسات الأخرى.</small><button>حفظ كلمة المرور</button></form>');
+  strength($('#body'));
   formHandler(async values=>{
     if(values.password!==values.password_confirmation)throw Error('كلمتا المرور غير متطابقتين.');
     if(values.password===values.current_password)throw Error('اختر كلمة مختلفة عن الحالية.');
@@ -75,68 +76,14 @@ function password(){
     modal('تم الحفظ','<p>تم حفظ كلمة المرور بنجاح.</p>');
   });
 }
-function loginForm(form,owner,onSuccess){
-  let timer,loading=false;
-  const phone=form.elements.phone, code=form.elements.code;
-  const error=form.querySelector('#loginError'), actions=form.querySelector('#retries'), submit=form.querySelector('#submitLogin');
-  const resend=form.querySelector('#resend'), edit=form.querySelector('#editPhone'), box=form.querySelector('#codeBox');
-  function reset(){
-    clearInterval(timer);phone.readOnly=false;code.required=false;code.value='';
-    box.hidden=actions.hidden=true;submit.textContent='إرسال رمز الدخول';error.textContent='';phone.focus();
-  }
-  async function send(again=false){
-    if(loading)return;
-    error.textContent='';
-    const number=latin(phone.value).replace(/[\s().-]/g,'');
-    const verifying=!box.hidden&&!again;
-    loading=true;submit.disabled=edit.disabled=true;
-    const prior=submit.textContent;
-    submit.textContent='لحظة من فضلك…';
-    try{
-      if(!/^\+?\d{8,15}$/.test(number))throw Error('تحقق من الرقم ومفتاح البلد.');
-      if(!verifying){
-        await api('auth/request-otp','POST',{phone:number});
-        phone.readOnly=true;box.hidden=actions.hidden=false;code.required=true;code.value='';code.focus();
-        clearInterval(timer);let remaining=60;
-        resend.disabled=true;resend.textContent='إعادة الإرسال (60)';
-        timer=setInterval(()=>{
-          remaining--;resend.textContent=remaining?'إعادة الإرسال ('+remaining+')':'إعادة الإرسال';
-          if(!remaining||!form.isConnected){clearInterval(timer);resend.disabled=false;}
-        },1000);
-        return;
-      }
-      const pin=latin(code.value.trim());
-      if(!/^[0-9]{5}$/.test(pin))throw Error('أدخل الرمز المكوّن من خمسة أرقام.');
-      const data=await api('auth/verify-otp','POST',{phone:number,code:pin});
-      clearInterval(timer);
-      token=data.token;user=data.user;
-      if((user.role==='owner')!==owner){
-        const destination=owner?'/':'/dashboard';
-        sessionStorage.setItem(owner?'waraq-reader':'waraq-owner',token);location.assign(destination);return;
-      }
-      sessionStorage.setItem(sessionKey,token);form.reset();await onSuccess();
-    }catch(err){error.textContent=err.message;}
-    finally{
-      loading=false;submit.disabled=edit.disabled=false;submit.textContent=box.hidden?prior:'تأكيد الرمز والدخول';
-    }
-  }
-  form.onsubmit=e=>{e.preventDefault();send();};
-  resend.onclick=()=>send(true);edit.onclick=reset;
-  if(!owner)dialog.addEventListener('close',()=>clearInterval(timer),{once:true});
-}
-async function session(){
-  if(token) user=(await api('auth/me')).user;
-}
 function orderItems(order){
   const total=order.items.reduce((sum,i)=>sum+i.quantity*Number(i.unit_price??i.book?.price??0),0);
-  return '<div class="stack">'+order.items.map(i=>'<div class="line"><strong>'+E(i.book?.title)+' × '+Number(i.quantity)+
-    '</strong><p>الإرجاع في '+E(String(i.return_date).split('T')[0])+'</p></div>').join('')+
-    '<div class="line">الإجمالي · '+money(total)+'</div><p>'+E(order.delivery_address)+' · '+
+  return '<div class="stack">'+returnControls(order)+'<div class="line">الإجمالي · '+money(total)+'</div><p>'+E(order.delivery_address)+' · '+
     (order.payment_info==='cash'?'الدفع عند الاستلام':E(order.payment_info))+'</p></div>';
 }
 
 async function showcase(role){
   const result=await api('showcase/'+role,'POST');
   token=result.token;user=result.user;
-  sessionStorage.setItem(sessionKey,token);
+  await storeBrowser(false);
 }

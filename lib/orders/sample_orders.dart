@@ -21,9 +21,14 @@ class BorrowedBook {
     this.title,
     this.returnDate, {
     this.catalogId,
+    this.itemId,
+    this.returnedAt,
+    this.requested,
     this.quantity = 1,
   });
 
+  final int? itemId;
+  final String? returnedAt, requested;
   final int? catalogId;
   final int quantity;
 

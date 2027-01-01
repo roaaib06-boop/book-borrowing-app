@@ -61,10 +61,14 @@ class ConnectedOrdersSource implements ManagedOrdersSource {
       // [F2] قراءة مواعيد الإرجاع
       for (final item in (order['items'] as List).cast<Json>())
         BorrowedBook(
-          (item['book'] as Json?)?['title'] as String? ??
+          item['book_title'] as String? ??
+              (item['book'] as Json?)?['title'] as String? ??
               t('كتاب رقم ${item['book_id']}', 'Book #${item['book_id']}'),
           (item['return_date'] as String).split('T').first,
           catalogId: item['book_id'] as int,
+          itemId: item['id'] as int?,
+          returnedAt: item['returned_at'] as String?,
+          requested: item['extension_requested'] as String?,
           quantity: item['quantity'] as int? ?? 1,
         ),
     ],

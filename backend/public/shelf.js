@@ -7,11 +7,15 @@ const inCart=id=>state.cart.find(i=>i.book_id===id);
 const selected=()=>state.cart.filter(i=>!state.skipped.has(i.book_id));
 const total=items=>money(items.reduce((sum,i)=>sum+Math.round(Number(i.book.price)*100)*i.quantity,0)/100);
 const day=plus=>{const d=new Date();d.setDate(d.getDate()+plus);return calendar(d);};
-const normalize=s=>String(s||'').toLowerCase().replace(/[\u064b-\u065fـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي');
+const normalize=searchText;
+const filters={availability:'available',min:'',max:''};
 const matches=()=>{
-  const text=normalize($('#search').value.trim());
-  return (state.favorite?state.saved:state.books).filter(b=>(!state.genre||b.category_id===state.genre)&&
-    normalize([b.title,b.author,b.category?.name,category(b.category?.name)].join(' ')).includes(text));
+  const text=normalize($('#search').value.trim()).split(/\s+/);
+  const books=state.favorite?state.saved.map(b=>byId(b.id)||b):state.books;
+  return books.filter(b=>(!state.genre||b.category_id===state.genre)&&
+    (filters.availability==='all'||(filters.availability==='out'?b.quantity<=0:state.favorite||b.quantity>0))&&
+    (!filters.min||Number(b.price)>=Number(filters.min))&&(!filters.max||Number(b.price)<=Number(filters.max))&&
+    text.every(q=>normalize([b.title,b.author,b.category?.name,b.category?.name_ar,b.category?.name_en,category(b.category?.name),b.isbn].join(' ')).includes(q)));
 };
 const prefs=key=>{try {const items=JSON.parse(localStorage.getItem(key));return Array.isArray(items)?items:[];}catch{return [];}};
 let noticeTimer;
@@ -68,14 +72,14 @@ async function load(){
   shelves.setAttribute('aria-busy','true');
   try {
     await session();
-    const [catalog,groups]=await Promise.all([api('books'),api('categories')]);
+    const [catalog,groups]=await Promise.all([api('books?availability=all'),api('categories')]);
     state.books=catalog.books.sort((a,b)=>b.id-a.id);state.categories=groups.categories;
     if(user)await syncAccount();
     else{
       state.cart=prefs('guest-cart').map(i=>({...i,book:byId(i.book_id)})).filter(i=>i.book);
       state.saved=prefs('guest-favorites').map(byId).filter(Boolean);
     }
-    state.loaded=true; count(); render();
+    state.loaded=true; count(); render(); startup();
   } catch(e) {
     shelves.innerHTML='<div class="empty">'+E(e.message)+' <button id="retry">إعادة المحاولة</button></div>';
     $('#retry').onclick=load;
@@ -98,7 +102,7 @@ function render(){
   $('#heading').textContent=state.favorite?'رفّي المفضّل':'رفوف المكتبة';
   $('#browse').setAttribute('aria-pressed',String(!state.favorite));$('#favorites').setAttribute('aria-pressed',String(state.favorite));
   $('#genres').innerHTML=[{id:0,name:'الكل'},...state.categories].map(g=>'<button data-genre="'+g.id+'" aria-pressed="'+
-    (g.id===state.genre)+'">'+E(category(g.name))+'</button>').join('');
+    (g.id===state.genre)+'">'+E(genreName(g))+'</button>').join('');
   document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode)));
   $('#page').textContent=(state.page+1)+' من '+pages;
   $('#next').disabled=$('#prev').disabled=pages<=1;
@@ -138,14 +142,15 @@ function showDetails(){
   if(!book)return;
   const liked=state.saved.some(b=>b.id===book.id);
   const qty=inCart(book.id)?.quantity||0;
-  detail.innerHTML='<div class="between"><span class="genre-label">'+E(category(book.category?.name))+'</span>'+
+  detail.innerHTML='<div class="between"><span class="genre-label">'+E(genreName(book.category))+'</span>'+
     '<button class="save" aria-pressed="'+liked+'" aria-label="حفظ في رفّي" title="حفظ في رفّي">'+icon('heart')+'</button></div>'+
     '<button id="flip" title="اقلب الغلاف" aria-label="اقلب الغلاف">'+jacket(book)+'<span class="back">'+E(book.owner?.name||'مكتبة وَرَق')+
-    '<br>'+E(category(book.category?.name))+'<br>رقم الكتاب '+book.id+'</span></button>'+
+    '<br>'+E(genreName(book.category))+'<br>رقم الكتاب '+book.id+'</span></button>'+
     '<div><h2>'+E(book.title)+'</h2><small>'+E(book.author)+'</small></div><p>'+E(book.description||'')+'</p>'+
     '<div class="foot"><div class="between"><b>'+money(book.price)+'</b><small>'+Number(book.quantity)+' نسخ متاحة</small></div>'+
-    '<button id="add" '+(book.quantity<=0?'disabled':'')+'>'+icon('cart')+(book.quantity<=0?'نفدت النسخ':qty?'عرض السلة · '+qty:'أضف إلى السلة')+'</button></div>';
+    '<button id="moreBook">تفاصيل وحجز ومشاركة</button><button id="add" '+(book.quantity<=0?'disabled':'')+'>'+icon('cart')+(book.quantity<=0?'نفدت النسخ':qty?'عرض السلة · '+qty:'أضف إلى السلة')+'</button></div>';
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#flip').animate([{transform:'translateY(6px) rotateY(-36deg)',opacity:.55},{transform:'none',opacity:1}],{duration:320,easing:'ease-out'});
+  click('moreBook',()=>bookTools(book));
   $('#flip').onclick=e=>e.currentTarget.classList.toggle('flipped');
   $('.save').onclick=async e=>{
     e.currentTarget.disabled=true;
@@ -166,7 +171,7 @@ function showDetails(){
   };
 }
 function resetFilter(favorite=false){
-  state.favorite=favorite;state.genre=state.page=state.turn=state.active=0;$('#search').value='';render();
+  Object.assign(filters,{availability:'available',min:'',max:''});state.favorite=favorite;state.genre=state.page=state.turn=state.active=0;$('#search').value='';render();
 }
 function stepShelf(delta){
   const pages=Math.ceil(matches().length/pageSize());
@@ -194,7 +199,7 @@ async function updateLine(book,quantity,date){
 }
 function signIn(after){
   const enter=async()=>{
-    await syncAccount();render();
+    await syncAccount();await catalogUpdate();refreshBadge();
     if(after)await after();else dialog.close();
   };
   if(document.body.dataset.showcase==='1'){
@@ -248,7 +253,13 @@ function cart(){
       change(i.quantity,e.target.value);
     };
     row.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>change(Math.max(1,Math.min(i.book.quantity,i.quantity+Number(b.dataset.step))),i.return_date));
-    row.querySelector('[data-remove]').onclick=()=>change(0,i.return_date);
+    row.querySelector('[data-remove]').onclick=async()=>{
+      await change(0,i.return_date);
+      if(!inCart(i.book_id)&&dialog.open){
+        $('#body').insertAdjacentHTML('afterbegin',action('undo','تراجع عن الإزالة'));
+        click('undo',()=>change(i.quantity,i.return_date));
+      }
+    };
   });
 }
 function review(){
@@ -257,9 +268,10 @@ function review(){
   const groups=new Set(lines.map(i=>i.book.owner_id));
   modal('مراجعة الطلب','<form class="stack">'+lines.map(i=>'<div class="between"><b>'+E(i.book.title)+' × '+i.quantity+'</b><small>إرجاع '+E(i.return_date)+'</small><b>'+money(i.book.price*i.quantity)+'</b></div>').join('')+
     (groups.size>1?'<p>ستُقسّم الكتب إلى '+groups.size+' طلبات، طلب لكل مكتبة.</p>':'')+
-    '<label>عنوان التسليم<textarea name="address" required rows="2" maxlength="500" placeholder="المدينة، الحي، الشارع ورقم البناء">'+E(state.address)+'</textarea></label>'+
+    '<label>عنوان التسليم<textarea name="address" required rows="2" maxlength="500" placeholder="المدينة، الحي، الشارع ورقم البناء">'+E(state.address||user?.address)+'</textarea></label>'+
     '<div class="between line"><span>الدفع نقداً عند الاستلام</span><strong>'+total(lines)+'</strong></div>'+
     '<div class="row"><button id="back" class="light" type="button">تعديل السلة</button><button id="confirm">'+(user?'تأكيد الطلب':'تسجيل الدخول للمتابعة')+'</button></div></form>',true);
+  $('#body [name=address]').oninput=e=>state.address=e.target.value;
   $('#back').onclick=cart;
   formHandler(async values=>{
     state.address=values.address.trim();
@@ -278,32 +290,11 @@ function review(){
     const ordered=new Set(items.map(i=>i.book_id));
     state.cart=state.cart.filter(i=>!ordered.has(i.book_id));count();showDetails();state.address='';
     modal('وصل طلبك للمكتبة','<div class="stack"><h3>'+result.order_ids.map(id=>'#'+Number(id)).join(' · ')+'</h3><p>يمكنك متابعة الحالة ومواعيد الإرجاع من طلباتي.</p><button id="track">متابعة الطلب</button></div>');
-    $('#track').onclick=orders;
+    $('#track').onclick=orders;catalogUpdate().catch(()=>{});
   });
 }
-async function orders(){
-  if(!user)return signIn(orders);
-  try{
-    const rows=(await api('orders')).orders;
-    modal('طلباتي','<div class="stack">'+(rows.map(o=>'<details><summary>طلب #'+Number(o.id)+' · '+E(statusNames[o.status])+
-      ' · '+(o.payment_status==='paid'?'مدفوع':'غير مدفوع')+'</summary>'+orderItems(o)+'</details>').join('')||'<p>لا توجد طلبات بعد.</p>')+'</div>',true);
-  }catch(e){warn(e);}
-}
-async function alerts(){
-  if(!user)return signIn(alerts);
-  try{
-    const rows=(await api('alerts')).alerts;
-    modal('التنبيهات','<div class="stack">'+(rows.map(i=>'<div><b>'+E(i.title)+'</b><p>'+E(i.return_date)+' · '+
-      (i.days===0?'الإرجاع اليوم':(i.days<0?'أيام التأخير ':'الأيام المتبقية ')+Math.abs(i.days))+'</p></div>').join('')||'<p>لا توجد تنبيهات حالياً.</p>')+'</div>');
-  }catch(e){warn(e);}
-}
-function account(){
-  if(!user)return signIn();
-  modal('حسابي','<div class="stack"><h3>'+E(user.name)+'</h3><b dir="ltr">'+E(user.phone)+'</b>'+
-    '<button id="password">'+(user.needs_password?'تعيين كلمة المرور':'تغيير كلمة المرور')+'</button><button class="light" id="logout">تسجيل الخروج</button></div>');
-  $('#password').onclick=password;$('#logout').onclick=()=>logout().catch(warn);
-}
-$('#account').onclick=account;$('#orders').onclick=orders;$('#alerts').onclick=alerts;$('#bag').onclick=cart;
+function account(){if(!user)return signIn();profile();}
+$('#account').onclick=account;$('#orders').onclick=()=>orders();click('alerts',()=>inbox());$('#bag').onclick=cart;
 $('#browse').onclick=()=>resetFilter();$('#favorites').onclick=()=>resetFilter(true);
 $('#search').oninput=()=>{state.page=state.turn=0;render();};
 $('#genres').onclick=e=>{if(e.target.dataset.genre!==undefined){state.genre=Number(e.target.dataset.genre);state.page=state.turn=0;render();}};
@@ -318,7 +309,7 @@ $('.tone').onclick=e=>{if(e.target.dataset.tone)tone(e.target.dataset.tone);};
 shelves.onclick=e=>{
   if(e.target.closest('[data-reset]'))return resetFilter();
   const b=e.target.closest('[data-book]');if(!b)return;
-  state.active=Number(b.dataset.book);
+  state.active=Number(b.dataset.book);recordView(state.active);
   document.querySelectorAll('.volume').forEach(v=>{v.classList.toggle('picked',v===b);v.setAttribute('aria-pressed',String(v===b));});
   showDetails();
   if(innerWidth<=945)detail.scrollIntoView({block:'nearest'});
@@ -333,4 +324,4 @@ document.addEventListener('keydown',e=>{
 });
 let resizeTimer;
 window.onresize=()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.loaded)render();},140);};
-tone(localStorage.getItem('tone')||'night');load();
+tone(localStorage.getItem('tone')||'night');

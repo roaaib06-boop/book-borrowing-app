@@ -108,7 +108,9 @@ class _LiveOrderDraft extends StatefulWidget {
 }
 
 class _LiveOrderDraftState extends State<_LiveOrderDraft> {
-  final address = TextEditingController();
+  late final address = TextEditingController(
+    text: widget.api.profile['address'] as String?,
+  );
   final skipped = <int>{};
   late Future<List<Json>> rows = widget.api.cart();
   bool busy = false, review = false;

@@ -3,6 +3,7 @@ import '../language.dart';
 import 'package:flutter/material.dart';
 
 import 'sample_orders.dart';
+import 'connected_orders_source.dart';
 
 // [ORDERS] Borrower list and navigation to a specific order.
 // [F2] قائمة طلباتي
@@ -80,7 +81,7 @@ class OrderDetailsScreen extends StatelessWidget {
       // [F2] جلب الطلب برقمه
       load: () => source.fetchOrder(orderId),
       // [F2] الطلب غير موجود
-      content: (order, _) => order == null
+      content: (order, reload) => order == null
           ? Center(child: Text(t('الطلب غير موجود', 'Order not found')))
           : ListView(
               children: [
@@ -93,9 +94,72 @@ class OrderDetailsScreen extends StatelessWidget {
                   ),
                 ),
                 const Divider(),
+                ListTile(
+                  title: Text(
+                    order.paid ? t('مدفوع', 'Paid') : t('غير مدفوع', 'Unpaid'),
+                  ),
+                  subtitle: Text(order.location ?? ''),
+                  leading: const Icon(Icons.receipt_long),
+                ),
                 // [F2] موعد إرجاع كل كتاب
                 for (final book in order.books)
                   ListTile(
+                    trailing: book.returnedAt != null
+                        ? Tooltip(
+                            message: book.returnedAt!,
+                            child: const Icon(Icons.assignment_turned_in),
+                          )
+                        : book.requested != null
+                        ? Tooltip(
+                            message: book.requested!,
+                            child: const Icon(Icons.pending_actions),
+                          )
+                        : order.status == OrderStatus.received &&
+                              source is ConnectedOrdersSource &&
+                              book.itemId != null
+                        ? IconButton(
+                            icon: const Icon(Icons.more_time),
+                            tooltip: t('طلب تمديد', 'Request extension'),
+                            onPressed: () async {
+                              final now = DateTime.now();
+                              final due = DateTime.parse(
+                                book.returnDate.split(' ').first,
+                              );
+                              final first = (due.isAfter(now) ? due : now).add(
+                                const Duration(days: 1),
+                              );
+                              final date = await showDatePicker(
+                                context: context,
+                                firstDate: first,
+                                initialDate: first,
+                                lastDate: first.add(const Duration(days: 365)),
+                              );
+                              if (date == null || !context.mounted) return;
+                              try {
+                                await (source as ConnectedOrdersSource).api
+                                    .extension(
+                                      orderId,
+                                      book.itemId!,
+                                      date.toIso8601String().split('T').first,
+                                    );
+                                reload();
+                              } catch (_) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        t(
+                                          'تعذّر طلب التمديد',
+                                          'Could not request an extension',
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                          )
+                        : null,
                     // [F2] اسم الكتاب المستعار
                     title: Text(
                       book.quantity > 1

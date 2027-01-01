@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import 'package:flutter/material.dart' show DateTimeRange;
 
 typedef Json = Map<String, dynamic>;
@@ -21,6 +23,117 @@ class LendingApi {
   String? _token;
   bool isOwner = false;
   bool needsPassword = false;
+  Json profile = {};
+  bool get showcase =>
+      baseUrl.port == 8138 &&
+      const {'10.0.2.2', '127.0.0.1', 'localhost'}.contains(baseUrl.host);
+  static const _vault = FlutterSecureStorage();
+  String get _entry => 'waraq.$baseUrl';
+  bool consent = false;
+
+  Future<void> persist(bool remember) async {
+    if (_token == null || showcase) return;
+    if (remember) {
+      await _request('POST', 'auth/browser', body: {'remember': true});
+      await _vault.write(key: _entry, value: _token);
+    } else {
+      await _vault.delete(key: _entry);
+    }
+  }
+
+  Future<bool> restore() async {
+    if (showcase) return false;
+    try {
+      final token = await _vault.read(key: _entry);
+      if (token == null) return false;
+      _token = token;
+      _accept(await _request('GET', 'auth/me'));
+      return true;
+    } catch (error) {
+      _token = null;
+      if (error is ApiFailure && error.status == 401) {
+        await _vault.delete(key: _entry);
+      }
+      return false;
+    }
+  }
+
+  void _accept(Json data) {
+    profile = data['user'] as Json;
+    needsPassword = profile['needs_password'] == true;
+    isOwner = profile['role'] == 'owner';
+    _token = data['token'] as String? ?? _token;
+  }
+
+  Future<void> presentation() async {
+    if (!showcase) throw StateError('Local demo only');
+    _accept(await _request('POST', 'showcase/borrower'));
+  }
+
+  Future<bool> passwordLogin(String phone, String password) async {
+    final data = await _request(
+      'POST',
+      'auth/sign-in',
+      body: {'phone': phone, 'password': password},
+    );
+    if (data['token'] == null) return false;
+    _accept(data);
+    return true;
+  }
+
+  Future<void> startReset(String phone) async {
+    await _request(
+      'POST',
+      'auth/request-otp',
+      body: {'phone': phone, 'purpose': 'reset'},
+    );
+  }
+
+  Future<bool> completeReset(String phone, String code, String password) async {
+    final data = await _request(
+      'POST',
+      'auth/verify-otp',
+      body: {
+        'phone': phone,
+        'code': code,
+        'purpose': 'reset',
+        'password': password,
+        'password_confirmation': password,
+      },
+    );
+    if (data['reset'] == true) return false;
+    _accept(data);
+    return true;
+  }
+
+  Future<Json> updateProfile(Json values) async {
+    profile =
+        (await _request('PATCH', 'profile', body: values))['user'] as Json;
+    return profile;
+  }
+
+  Future<Json> notices() => _request('GET', 'notices');
+  Future<void> readNotices() async {
+    await _request('PATCH', 'notices', body: {});
+  }
+
+  Future<List<Json>> holds() async =>
+      ((await _request('GET', 'holds'))['holds'] as List).cast<Json>();
+  Future<void> release(int id) async {
+    await _request('DELETE', 'holds/$id');
+  }
+
+  Future<void> hold(int book, String kind) async {
+    await _request('PUT', 'holds/$book', body: {'kind': kind});
+  }
+
+  Future<void> extension(int order, int item, String date) async {
+    await _request(
+      'POST',
+      'orders/$order/items/$item/extension',
+      body: {'requested_date': date},
+    );
+  }
 
   Future<void> changePassword(
     String current,
@@ -131,11 +244,9 @@ class LendingApi {
     final data = await _request(
       'POST',
       'auth/verify-otp',
-      body: {'phone': phone, 'code': code},
+      body: {'phone': phone, 'code': code, 'consent': consent},
     );
-    needsPassword = (data['user'] as Json)['needs_password'] == true;
-    isOwner = (data['user'] as Json)['role'] == 'owner';
-    _token = data['token'] as String;
+    _accept(data);
   }
 
   Future<void> logout() async {
@@ -146,6 +257,14 @@ class LendingApi {
     }
     _token = null;
     isOwner = false;
+    profile = {};
+    if (!showcase) {
+      try {
+        await _vault.delete(key: _entry);
+      } catch (_) {
+        /* Server session is already revoked. */
+      }
+    }
   }
 
   // [BOOKS] Catalog search, category filter, and book details.
@@ -155,9 +274,10 @@ class LendingApi {
       'GET',
       'books',
       // [F2] اختيار معيار البحث أو جلب الكل
-      query: search.isEmpty
-          ? null
-          : {(byCategory ? 'category' : 'search'): search},
+      query: {
+        'availability': 'all',
+        if (search.isNotEmpty) (byCategory ? 'category' : 'search'): search,
+      },
     );
     return (data['books'] as List).cast<Json>();
   }

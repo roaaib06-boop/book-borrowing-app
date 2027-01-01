@@ -174,6 +174,22 @@ class _LiveCatalogState extends State<_LiveCatalog> {
       actions: [
         const _LanguageSwitch(),
         IconButton(
+          icon: const Icon(Icons.person_outline),
+          tooltip: t('مساحتي', 'My space'),
+          onPressed: () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => _ReaderCenter(widget.api),
+              ),
+            );
+            if (mounted) {
+              _refresh();
+              poll();
+            }
+          },
+        ),
+        IconButton(
           tooltip: t('تغيير كلمة المرور', 'Change password'),
           icon: const Icon(Icons.lock_outline),
           onPressed: () => Navigator.push(
@@ -220,7 +236,10 @@ class _LiveCatalogState extends State<_LiveCatalog> {
             label: Text(t('إضافة كتاب', 'Add book')),
           )
         : FloatingActionButton.extended(
-            onPressed: () => _openCart(context, widget.api),
+            onPressed: () async {
+              await _openCart(context, widget.api);
+              if (mounted) _refresh();
+            },
             icon: const Icon(Icons.shopping_bag_outlined),
             label: Text(t('السلة', 'Cart')),
           ),
@@ -349,72 +368,92 @@ class _LiveCatalogState extends State<_LiveCatalog> {
                 (groups[_category(book)] ??= []).add(book);
               }
 
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(14, 6, 14, 100),
-                children: [
-                  for (final group in groups.entries) ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.auto_stories_outlined,
-                            size: 20,
-                            color: brass,
-                          ),
-                          const SizedBox(width: 10),
-                          Flexible(
-                            child: Text(group.key, style: editorial(21)),
-                          ),
-                          const SizedBox(width: 12),
-                          const Expanded(child: Divider()),
-                        ],
-                      ),
-                    ),
-                    LayoutBuilder(
-                      builder: (context, box) {
-                        // [F2] عدد الأعمدة حسب عرض الشاشة
-                        final columns = (box.maxWidth / 150).floor().clamp(
-                          1,
-                          5,
-                        );
-                        final width =
-                            (box.maxWidth - 12 * (columns - 1)) / columns;
-                        return Wrap(
-                          spacing: 12,
-                          runSpacing: 14,
+              return RefreshIndicator(
+                onRefresh: () async {
+                  _refresh();
+                  try {
+                    await _books;
+                  } catch (_) {
+                    /* _Load shows retry. */
+                  }
+                  await poll();
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 100),
+                  children: [
+                    for (final group in groups.entries) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Row(
                           children: [
-                            for (final book in group.value)
-                              SizedBox(
-                                width: width,
-                                child: _BookTile(
-                                  book: book,
-                                  api: widget.api,
-                                  // [F2] حالة القلب في الفهرس
-                                  favorite: saved.contains(book['id']),
-                                  onSave: changing.contains(book['id'])
-                                      ? null
-                                      : () => toggle(book['id']),
-                                  open: () => Navigator.of(context).push<void>(
-                                    MaterialPageRoute(
-                                      // [F2] فتح تفاصيل الكتاب
-                                      builder: (_) => _LiveBookDetails(
-                                        saved: saved.contains(book['id']),
-                                        toggle: () => toggle(book['id']),
-                                        api: widget.api,
-                                        // [F2] تمرير رقم الكتاب للتفاصيل
-                                        id: book['id'] as int,
-                                      ),
-                                    ),
-                                  ),
+                            const Icon(
+                              Icons.auto_stories_outlined,
+                              size: 20,
+                              color: brass,
+                            ),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                group.key,
+                                style: editorial(21).copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                 ),
                               ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(child: Divider()),
                           ],
-                        );
-                      },
-                    ),
+                        ),
+                      ),
+                      LayoutBuilder(
+                        builder: (context, box) {
+                          // [F2] عدد الأعمدة حسب عرض الشاشة
+                          final columns = (box.maxWidth / 150).floor().clamp(
+                            1,
+                            5,
+                          );
+                          final width =
+                              (box.maxWidth - 12 * (columns - 1)) / columns;
+                          return Wrap(
+                            spacing: 12,
+                            runSpacing: 14,
+                            children: [
+                              for (final book in group.value)
+                                SizedBox(
+                                  width: width,
+                                  child: _BookTile(
+                                    book: book,
+                                    api: widget.api,
+                                    // [F2] حالة القلب في الفهرس
+                                    favorite: saved.contains(book['id']),
+                                    onSave: changing.contains(book['id'])
+                                        ? null
+                                        : () => toggle(book['id']),
+                                    open: () =>
+                                        Navigator.of(context).push<void>(
+                                          MaterialPageRoute(
+                                            // [F2] فتح تفاصيل الكتاب
+                                            builder: (_) => _LiveBookDetails(
+                                              saved: saved.contains(book['id']),
+                                              toggle: () => toggle(book['id']),
+                                              api: widget.api,
+                                              // [F2] تمرير رقم الكتاب للتفاصيل
+                                              id: book['id'] as int,
+                                            ),
+                                          ),
+                                        ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
                   ],
-                ],
+                ),
               );
             },
           ),
@@ -426,6 +465,8 @@ class _LiveCatalogState extends State<_LiveCatalog> {
 
 // [F2] اسم التصنيف البديل
 String _category(Json book) =>
+    (book['category'] as Json?)?[english.value ? 'name_en' : 'name_ar']
+        as String? ??
     (book['category'] as Json?)?['name'] as String? ??
     t('بلا تصنيف', 'Uncategorized');
 
@@ -521,7 +562,11 @@ class _LiveBookDetailsState extends State<_LiveBookDetails> {
             Text(t('السعر: ${book['price']}', 'Price: ${book['price']}')),
             // [F2] وصف الكتاب
             Text(book['description'] as String? ?? ''),
-            if (!widget.api.isOwner) _AddToCart(widget.api, book),
+            if (book['isbn'] != null) Text("ISBN · ${book['isbn']}"),
+            if (!widget.api.isOwner) ...[
+              _AddToCart(widget.api, book),
+              _HoldButton(widget.api, book),
+            ],
           ],
         ),
       ),
@@ -589,14 +634,17 @@ class _BookTile extends StatelessWidget {
               children: [
                 Text(
                   book['title'] as String,
-                  style: editorial(18),
+                  style: editorial(18)
+                      .copyWith(color: Theme.of(context).colorScheme.onSurface),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   book['author'] as String,
-                  style: const TextStyle(color: Color(0xff715e4b)),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

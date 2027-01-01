@@ -16,7 +16,7 @@ use App\Http\Controllers\Api\CommunityController as Community;
 if (config('app.showcase')) {
     Route::post('/showcase/{role}', function (\Illuminate\Http\Request $request, string $role) {
         abort_unless(app()->environment('local') && in_array($request->ip(), ['127.0.0.1', '::1'], true)
-            && in_array($request->getHost(), ['127.0.0.1', 'localhost'], true)
+            && in_array($request->getHost(), ['127.0.0.1', 'localhost', '10.0.2.2'], true)
             && \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'sqlite'
             && \Illuminate\Support\Facades\DB::connection()->getDatabaseName() === database_path('showcase.sqlite'), 404);
         $phone = $role === 'owner' ? 'showcase-library' : 'showcase-reader';

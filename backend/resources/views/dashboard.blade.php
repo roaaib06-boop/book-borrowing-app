@@ -6,8 +6,12 @@
   <meta name="theme-color" content="#153f37">
   <title>وَرَق · إدارة المكتبة</title>
   <link rel="stylesheet" href="/dashboard.css">
-  <script src="/shared.js" defer></script>
-  <script src="/dashboard.js" defer></script>
+  <link rel="stylesheet" href="/plus.css">
+  <script defer src="/shared.js"></script>
+  <script defer src="/account.js"></script>
+  <script defer src="/community.js"></script>
+  <script defer src="/language.js"></script>
+  <script src="/dashboard.js" defer></script><script defer src="/desk-plus.js"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -47,10 +51,10 @@
       <button data-tab="orders"><svg><use href="#orders"/></svg>الطلبات <span id="badge" hidden></span></button>
       <button data-tab="books"><svg><use href="#books"/></svg>الكتب</button>
       <button data-tab="reports"><svg><use href="#chart"/></svg>التقارير</button>
-    </nav>
+    <button id="operations">متابعة المكتبة</button><button id="alerts">التنبيهات</button></nav>
     <div class="account">
       <strong id="user"></strong>
-      <button id="change"><svg><use href="#key"/></svg>تغيير كلمة المرور</button>
+      <button id="ownerAccount">الملف الشخصي</button><button id="locale">EN</button><button id="change"><svg><use href="#key"/></svg>تغيير كلمة المرور</button>
       <button id="logout"><svg><use href="#exit"/></svg>تسجيل الخروج</button>
     </div>
   </aside>
@@ -68,7 +72,7 @@
       <label><select id="filter" aria-label="تصفية"></select></label>
       <label><select id="sort" aria-label="ترتيب"></select></label>
     </div>
-    <form id="dates" class="row" hidden><label>من<input name="from" type="date" required></label><label>إلى<input name="to" type="date" required></label><button>عرض التقرير</button></form>
+    <form id="dates" class="row" hidden><label>من<input name="from" type="date" required></label><label>إلى<input name="to" type="date" required></label><button>عرض التقرير</button><button class="light" type="button" id="daily">اليوم</button><button class="light" type="button" id="monthly">هذا الشهر</button><button type="button" id="export" disabled>تصدير CSV</button></form>
     <div id="data"></div>
   </main>
 </div>
