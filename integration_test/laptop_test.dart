@@ -26,8 +26,9 @@ void main() {
 
       await waitFor(find.text('دخول القارئ التجريبي'));
       await tester.tap(find.text('دخول القارئ التجريبي'));
-      final add = find.byIcon(Icons.add_shopping_cart).first;
-      await waitFor(add);
+      final buttons = find.byIcon(Icons.add_shopping_cart);
+      await waitFor(buttons);
+      final add = buttons.first;
       await tester.ensureVisible(add);
       await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(add);
