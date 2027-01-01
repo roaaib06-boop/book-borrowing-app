@@ -35,7 +35,10 @@ void main() {
       await waitFor(find.text('عرض السلة'));
       await tester.tap(find.text('عرض السلة'));
       await waitFor(find.byType(Checkbox));
-      await tester.pageBack();
+      // Send Android's system back event, independent of the localized AppBar tooltip.
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
       await waitFor(find.byIcon(Icons.logout));
       await tester.tap(find.byIcon(Icons.logout));
       await waitFor(find.text('دخول القارئ التجريبي'));

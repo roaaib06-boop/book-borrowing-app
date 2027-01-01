@@ -1,13 +1,13 @@
 # سجل التحقق
 
-[تشغيل النسخة 658c754](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53133907060) يتضمن اختبارات الحسابات والمخزون الخمسة الإضافية. [التشغيل السابق](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53132816202) وثّق الفحوص الأساسية وتعثر اختبار المحاكي عند اختيار أول زر قبل اكتمال تحميل الكتب. عُدّل الاختبار لينتظر وجود الأزرار. [عمليات تشغيل الفرع](https://github.com/roaaib06-boop/book-borrowing-app/actions/workflows/library.yml?query=branch%3Acodex%2Flending-upgrade) تعرض حالة كل مهمة بشكل مستقل.
+[تشغيل النسخة 658c754](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53133907060) يتضمن اختبارات الحسابات والمخزون الخمسة الإضافية. [التشغيل السابق](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53132816202) وثّق الفحوص الأساسية وتعثر اختبار المحاكي عند اختيار أول زر قبل اكتمال تحميل الكتب. عُدّل الاختبار لينتظر وجود الأزرار. في [المحاولة التالية](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53133646191) وصل Android فعلياً إلى السلة ثم فشل بحث أداة الاختبار عن زر الرجوع بالاسم. يستخدم الاختبار المحدّث حدث الرجوع من نظام Android ويتحقق بعدها من تسجيل الخروج. [عمليات تشغيل الفرع](https://github.com/roaaib06-boop/book-borrowing-app/actions/workflows/library.yml?query=branch%3Acodex%2Flending-upgrade) تعرض حالة كل مهمة بشكل مستقل.
 
 | النطاق | طريقة الفحص | النتيجة المسجلة |
 |---|---|---|
 | Laravel وSQLite | `cd backend` ثم `php artisan test` على قاعدة اختبارات منفصلة | 24 اختباراً ناجحاً، 239 تحقّقاً. [ملفات الاختبار](../backend/tests/Feature) |
 | Flutter | من الجذر `flutter analyze` و`flutter test` | التحليل بلا مشاكل و10 اختبارات ناجحة |
 | تكامل العميل | [loan_flow_test.dart](../integration/loan_flow_test.dart) عميل Flutter يتصل عبر HTTP بخادم Laravel مع بيانات عرض مستقلة | نجح اختبار دورة طلب كتابين بموعدين، تغيير الحالة والخصم والإرجاع والخروج واستعادة الجلسة |
-| Chrome | [browser.cjs](../integration/browser.cjs) عبر Playwright بعرض 1366 وارتفاع 768 | نجحت السلة والتأكيد وتحديث حالة المالك والأرشيف واللغة والجلسة. جرى إصلاح فتح الأرشيف بعد فشل سابق |
+| Chrome | [browser.cjs](../integration/browser.cjs) عبر Playwright بعرض 1366 وارتفاع 768 | نجحت السلة والتأكيد وتحديث حالة المالك والأرشيف واللغة والجلسة. جرى إصلاح فتح الأرشيف بعد فشل سابق. [فحص الربط الموسع](https://github.com/roaaib06-boop/book-borrowing-app/actions/runs/53134106192/job/164536974382) طابق رقم طلب Flutter المدفوع والمستلم مع صف لوحة المالك، ونجح الرجوع بعد انقطاع الشبكة وحفظ الوضع الليلي بعد إعادة التحميل |
 | نسخة Android | `flutter build apk --debug` لكل منفذ | نجح بناء ملفي العرض والمكتبة. فحص الواجهة على المحاكي مهمة مستقلة [laptop_test.dart](../integration_test/laptop_test.dart) |
 | الويب والتجهيز | `node --check` لملفات JS وتحليل PowerShell وقراءة مجموعة Postman | نجح الفحص. لم تُشغّل كل طلبات Postman واحداً واحداً |
 | Windows محلياً | تشغيل `Start-Library.cmd --prepare` و`Start-Presentation.cmd --prepare` | انتهى التحضير بنجاح للقاعدتين. تسريع المحاكي المحلي أعاد الرمز 6. لم يثبت تشغيل Android على هذا الجهاز |
