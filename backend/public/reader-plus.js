@@ -70,7 +70,7 @@ function refine(){
     }catch{issue(Error('أدخل رقم ISBN يدوياً.'));}
   };
   click('reset',()=>{dialog.close();resetFilter();});
-  click('forget',()=>{localStorage.removeItem(historyKey());suggestions();$('#forget').textContent='تم الحفظ';});
+  click('forget',()=>{localStorage.removeItem(historyKey());suggestions();$('#forget').textContent='تم المسح';});
   formHandler(v=>{
     if(v.min&&v.max&&Number(v.min)>Number(v.max))throw Error('تحقق من مجال السعر.');
     $('#search').value=v.term;delete v.term;Object.assign(filters,v);state.page=0;dialog.close();rememberSearch();render();

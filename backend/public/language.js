@@ -15,14 +15,88 @@ const dictionary=new Map((
 'تعذّر الاتصال بالخادم. تحقق من الشبكة وحاول مجدداً.|Connection failed. Check your network and retry.\nتعذّر إتمام الطلب. تحقق من البيانات وأعد المحاولة.|Check the details and try again.\nتحقق من الرقم ومفتاح البلد.|Check the number and country code.\nتحقق من رقم الهاتف وكلمة المرور.|Check your phone number and password.\nرمز التحقق غير صحيح أو منتهي الصلاحية.|Incorrect or expired verification code.\nخدمة الرسائل غير مفعّلة في هذه النسخة. تواصل مع إدارة المكتبة.|SMS is unavailable. Contact the library.\nمحاولات متقاربة. انتظر قليلاً ثم أعد المحاولة.|Please wait before trying again.\nانقطع الاتصال. سنعيد المحاولة عند عودته.|Offline. We will retry when you reconnect.\nكلمتا المرور غير متطابقتين.|Passwords do not match.\nكلمة المرور الحالية غير صحيحة.|The current password is incorrect.\nالحجز لنسخة واحدة لمدة 24 ساعة. عند نفاد النسخ اختر الانتظار أو التنبيه.|A hold lasts 24 hours for one copy. Join the queue or request a notification if none are free.\nحدّد الكمية والموعد لكل كتاب. بعد التأكيد تستطيع متابعة الطلب وطلب تمديد، والمكتبة تقرّر.|Choose quantities and dates before confirming. You can track orders and request extensions for library approval.\nبدّل بين الأغلفة والكعوب والشجرة والرف الدوّار، وجرّب الإضاءة المفضلة.|Switch between covers, spines, tree and carousel. Try different lighting.\nاختر تفاصيل الكتاب لتسجيل تقدمك أو إضافة ملاحظة خاصة أو حجز نسخة.|Use book details to track progress, add notes and reserve copies.'
 ).split('\n').map(l=>l.split('|')));
 dictionary.set(policyText,'Your phone verifies your identity and your address is used for delivery. The library sees order and contact details. Notes are private. Reviews are shared only with permission. Pay on delivery and return by the due date. Deletion retains anonymous financial records.');
+for(const entry of [
+  'أدخل الرمز المكوّن من خمسة أرقام.|Enter the five-digit code.',
+  'أدخل عنوان التسليم.|Enter your delivery address.',
+  'أزيل الكتاب من رفّك|Removed from favorites',
+  'ألغي الطلب|Order cancelled',
+  '★ أنجزت هدفك السنوي|★ Annual goal achieved',
+  '★ أنهيت أول كتاب|★ First book finished',
+  'أُضيف الكتاب إلى رفّك|Saved to favorites',
+  'إنقاص الكمية|Decrease quantity',
+  'زيادة الكمية|Increase quantity',
+  'اختر تاريخ اليوم أو تاريخاً لاحقاً.|Choose today or a later date.',
+  'اختر صورة صالحة أصغر من 8 ميغابايت.|Choose a valid image under 8 MB.',
+  'اختر كلمة مختلفة عن الحالية.|Choose a different password.',
+  'استخدم رقم الهاتف ووثّق بريدك أولاً.|Sign in by phone and verify your email first.',
+  'التحقق من التحديثات|Check for updates',
+  'التصنيفات العامة مشتركة. يمكنك تعديل تصنيفات مكتبتك فقط.|Global categories are shared. You can edit only your own categories.',
+  'الكمية المطلوبة غير متاحة.|Requested quantity is unavailable.',
+  'انتظر حتى يكتمل تحديث السلة.|Wait for the cart to update.',
+  'انتهت الجلسة. سجّل الدخول مجدداً.|Session expired. Sign in again.',
+  'تاريخ البداية بعد تاريخ النهاية.|The start date must precede the end date.',
+  'تحقق من مجال السعر.|Check the price range.',
+  'تسجيل الخروج من كل الأجهزة؟|Sign out of all devices?',
+  'تغيير العنوان|Address changed',
+  'تم الحفظ. سجّل الدخول بكلمة المرور الجديدة.|Saved. Sign in with your new password.',
+  'تم النسخ|Copied',
+  'تم حذف الكتاب.|Book deleted.',
+  'تمت إضافة التصنيف.|Category created.',
+  'تمّ حفظ الكتاب.|Book saved.',
+  'تنبيه التوفر|Availability alert',
+  'جارٍ إعداد التقرير…|Preparing report…',
+  'جارٍ تحديث المكتبة…|Refreshing library…',
+  'جرّب تصنيفاً آخر أو امسح البحث.|Choose another category or clear the search.',
+  'حذف التصنيف؟|Delete category?',
+  'حذف الملاحظات والمراجعة؟|Delete your notes and review?',
+  'دخول ببريد موثّق مسبقاً|Use a previously verified email',
+  'نسخ في المخزون|Copies on hand',
+  'طلب جديد|New order',
+  'عيّن كلمة مرور لإدارة حماية حسابك.|Set a password to manage account protection.',
+  'كلّ الكتب|All books',
+  'مسح البيانات المحلية؟|Clear local data?',
+  'هذا التصنيف موجود.|This category already exists.',
+  'هذا الكتاب غير متاح.|This title is unavailable.',
+  'يتطلب الدخول كلمة المرور ورمز الهاتف. استخدم طريقة كلمة المرور.|Sign in using your password and then your phone code.',
+  'أدخل رقم ISBN يدوياً.|Enter the ISBN manually.',
+  'مسح الباركود من صورة|Read barcode from image',
+  'تغيّرت السلة أو الأسعار. حدّث السلة وراجع الطلب.|Your cart or the prices changed. Review the cart again.',
+  'تعذّر إرسال الرسالة. تحقق من اتصال خدمة الرسائل.|Could not send the message. Check the SMS provider.',
+  'الرقم مسجّل. استخدم تسجيل الدخول.|This phone is registered. Please sign in.',
+  'خدمة الرسائل غير مفعّلة في هذه النسخة.|SMS is unavailable.',
+  'انتظر قبل إعادة الإرسال.|Wait before requesting another code.',
+  'تغيّر التوفر. حدّث قائمة الكتب.|Availability changed. Refresh the list.',
+  'ألغِ الحجز الحالي أولاً.|Cancel your current hold first.',
+  'أكمل الإرجاع والدفع أولاً.|Complete your returns and payments first.',
+  'الكمية أقل من عدد النسخ المحجوزة.|Stock cannot be lower than committed copies.',
+  'الحساب معطّل. اختر إعادة التفعيل.|Account suspended. Select Reactivate.',
+  'اختر طريقة كلمة المرور ثم أدخل رمز التحقق.|Use password sign-in, then enter your code.',
+  'رابط الكتاب|Book link',
+  'تخطّي|Skip',
+  'تم المسح|Cleared',
+  'تحديث الرفوف|Refresh shelves',
+  'تحقق من الرقم المسجّل.|Check your registered phone.',
+  'تحقق من رقم الموبايل.|Check your phone number.',
+  'محاولات كثيرة. أعد المحاولة لاحقًا.|Too many attempts. Try later.',
+  'العودة|Back',
+  'الدخول|Sign in',
+  'البحث|Search',
+  'اختيار الألوان|Theme',
+  'بحث|Search','تصفية|Filter','ترتيب|Sort','أقسام لوحة الإدارة|Dashboard sections',
+  'الطلب غير متاح.|Order unavailable.'
+]){const [key,value]=entry.split('|');dictionary.set(key,value);}
 function tr(v){
   if(lang()!=='en')return v;
   const s=v.trim();
   if(dictionary.has(s))return v.replace(s,dictionary.get(s));
   if(!/[\u0600-\u06ff]/.test(s))return v;
+  if(/^ستُقسّم الكتب/.test(s))return 'One request per library · '+(s.match(/\d+/)?.[0]||'');
   return v.split(/( · )/).map(x=>{
     if(dictionary.has(x.trim()))return x.replace(x.trim(),dictionary.get(x.trim()));
-    return x.replace(/^(\d+) من (\d+)$/,'$1 of $2').replace(/^(\d+) (?:كتب|كتاباً|كتاب)$/,'$1 books')
+    return x.replace(/^تم تحديث الطلب #/,'Updated order #').replace(/^رقم الكتاب /,'Book #')
+      .replace(/^تحديد /,'Select ').replace(/^أُضيف «(.*)» إلى السلة$/,'Added “$1” to cart')
+      .replace(/^هل تريد حذف «(.*)»؟ لن يُحذف كتاب مرتبط بطلبات\.$/,'Delete “$1”? Books with orders are protected.')
+      .replace(/^المتاح /,'Available ').replace(/^(\d+) من (\d+)$/,'$1 of $2').replace(/^(\d+) (?:كتب|كتاباً|كتاب)$/,'$1 books')
       .replace(/(\d+) نسخ متاحة/,'$1 available').replace(/([\d,.]+) ل\.س/,'$1 SYP').replace(/^(\d+) نتيجة/,'$1 results')
       .replace(/^تغيير الحالة إلى (.+)$/,(_,a)=>'Move to '+(dictionary.get(a)||a))
       .replace(/^الأيام المتبقية /,'Days left ').replace(/^أيام التأخير /,'Days overdue ').replace(/^متابعة الطلب /,'Continue ')

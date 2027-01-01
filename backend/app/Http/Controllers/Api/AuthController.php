@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\OtpService;
+use App\Services\FirstOwner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
@@ -63,7 +64,10 @@ class AuthController extends Controller
         if ($purpose!=='login') abort_unless($user,422,'تحقق من الرقم المسجّل.');
         if ($purpose==='reactivate') abort_unless($user->disabled_at,422);
         elseif ($user?->disabled_at) abort(422,'الحساب معطّل. اختر إعادة التفعيل.');
-        if ($user?->two_factor && $purpose!=='reset') $this->checkPassword($request,$user);
+        if ($user?->two_factor && $purpose!=='reset') {
+            abort_unless($request->filled('password'),422,'اختر طريقة كلمة المرور ثم أدخل رمز التحقق.');
+            $this->checkPassword($request,$user);
+        }
         return $this->send($phone,null,$purpose,$user?->id);
     }
 
@@ -136,7 +140,7 @@ class AuthController extends Controller
             abort_if($user->disabled_at && $purpose!=='reactivate',422);
             if (!$user->exists) {
                 abort_unless($purpose==='login',422);
-                $user->role='borrower';
+                $user->role=FirstOwner::claim($phone) ? 'owner' : 'borrower';
                 $user->name=$otp->reader_name??'قارئ';
                 $user->needs_password=!$otp->reader_password;
                 $user->password=$otp->reader_password??Str::random(48);

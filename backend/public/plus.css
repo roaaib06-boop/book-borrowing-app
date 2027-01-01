@@ -58,3 +58,5 @@ html[dir=ltr] .room .detail{text-align:start}
   .reader .ledge .volume:not(.spine-book){max-width:min(16cqw,14vh)}
   .reader .intro{font-size:14px}
 }
+
+main.content :is(td,th),.reader .top #account span{font-size:var(--reading-size,1em)}

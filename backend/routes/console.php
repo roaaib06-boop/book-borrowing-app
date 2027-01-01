@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Services\StarterCatalog;
+use App\Services\FirstOwner;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -36,5 +37,22 @@ Artisan::command('library:sms-status', function () {
         return 1;
     }
     $this->info('SMS settings present. Delivery has not been tested.');
+    return 0;
+});
+
+// Invite only a new, unregistered number. The prompt keeps it out of shell history.
+Artisan::command('library:invite-owner {--cancel}', function () {
+    if (config('app.showcase')) return 1;
+    if ($this->option('cancel')) {
+        FirstOwner::cancel();
+        $this->info('Pending invitation cancelled.');
+        return 0;
+    }
+    $phone = trim((string) $this->secret('First owner phone including + and country code'));
+    if (!FirstOwner::invite($phone)) {
+        $this->error('Check the international format, existing accounts and owner status.');
+        return 1;
+    }
+    $this->info('Invitation ready for 24 hours. Sign up and verify by SMS to activate.');
     return 0;
 });

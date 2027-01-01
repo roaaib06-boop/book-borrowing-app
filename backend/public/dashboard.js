@@ -92,7 +92,7 @@ function render(){
   if(tab==='overview'){
     $('#metrics').innerHTML=[
       ['طلبات جديدة',open,'orders'],['عناوين المكتبة',books.length,'books'],
-      ['نسخ متاحة',books.reduce((n,b)=>n+Number(b.quantity),0),'home'],
+      ['نسخ في المخزون',books.reduce((n,b)=>n+Number(b.quantity),0),'home'],
       ['طلبات غير مدفوعة',orders.filter(o=>o.payment_status==='unpaid').length,'chart']
     ].map(([label,n,symbol])=>'<div class="metric"><div class="row">'+icon(symbol)+'<small>'+label+'</small></div><strong>'+n+'</strong></div>').join('');
     html=table('أحدث الطلبات',labels,orders.map(orderRow),true)+
@@ -149,8 +149,10 @@ function editOrder(o){
     catch(e){$('#modalError').textContent=e.message;}finally{pending=false;}
   };
   bindReturns(o);
-  if(next)$('#advance').onclick=()=>update('status',{status:next});
-  $('#payment').onclick=()=>update('payment-status',{payment_status:paid?'unpaid':'paid'});
+  if(next)$('#advance').onclick=()=>{
+    if(next==='preparing'||confirm(tr('تأكيد العملية؟')))update('status',{status:next});
+  };
+  $('#payment').onclick=()=>{if(confirm(tr('تأكيد العملية؟')))update('payment-status',{payment_status:paid?'unpaid':'paid'});};
 }
 $('#newCategory').onclick=()=>{
   modal('تصنيف جديد','<form class="stack"><label>اسم التصنيف<input name="name" required maxlength="100"></label><label>العربية<input required name="name_ar" maxlength="100"></label><label>English<input required name="name_en" maxlength="100"></label><button>إضافة التصنيف</button></form>');
