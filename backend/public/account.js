@@ -52,10 +52,11 @@ function applyPreferences(){
   refreshBadge();
 }
 function countdown(b,sec=60){
+  clearInterval(b.countdownId);
   b.disabled=true;
   const tick=()=>{b.textContent=(lang()==='en'?'Resend':'إعادة الإرسال')+(sec?' ('+sec+')':'');};
   tick();
-  const t=setInterval(()=>{sec--;tick();if(!b.isConnected||!sec){clearInterval(t);b.disabled=false;}},1000);
+  const t=b.countdownId=setInterval(()=>{sec--;tick();if(!b.isConnected||!sec){clearInterval(t);b.disabled=false;}},1000);
 }
 function loginForm(form,owner,onSuccess){
   const phone=form.elements.phone,err=form.querySelector('#loginError'),submit=form.querySelector('#submitLogin');
@@ -74,7 +75,8 @@ function loginForm(form,owner,onSuccess){
   forgot.onclick=()=>{if(!busy){select.value='mail';reset();creds.querySelector('input').focus();}};
   function reset(){
     clearInterval(clock);ticket='';
-    form.querySelector('#resend').hidden=false;
+    const resend=form.querySelector('#resend');
+    clearInterval(resend.countdownId);resend.disabled=resend.hidden=false;resend.textContent='إعادة الإرسال';
     form.querySelector('#editPhone').textContent=select.value==='mail'?'تغيير البريد':'تغيير الرقم';
     mode=select.value;waiting=false;err.textContent=code.value=extra.innerHTML='';
     phone.readOnly=select.disabled=code.required=false;box.hidden=retries.hidden=true;
@@ -98,7 +100,10 @@ function loginForm(form,owner,onSuccess){
     token=data.token;user=data.user;await storeBrowser(form.elements.remember.checked);client.user=user;
     if((user.role==='owner')!==owner){location.assign(owner?'/':'/dashboard');return;}
     applyPreferences();form.reset();await onSuccess();
-    if(user?.pending_email && client.email && !user.needs_password)identity('email');
+    if(user?.pending_email && client.email && !user.needs_password && !dialog.open){
+      if(owner)identity('email');
+      else dialog.addEventListener('close',()=>identity('email'),{once:true});
+    }
   }
   async function send(again=false){
     if(busy)return;
@@ -159,7 +164,8 @@ function profile(){
   const p=user.preferences||{};
   const ready=!client.showcase&&!user.needs_password;
   modal('الملف الشخصي','<form class="stack"><div class="profile-head">'+
-    '<img class="portrait" alt="" '+(user.avatar?'src="'+E(user.avatar)+'"':'hidden')+'><div><h3>'+E(user.name)+'</h3><bdi>'+E(user.phone)+'</bdi><p>'+E(user.email||'')+'</p></div></div>'+
+    '<img class="portrait" alt="" '+(user.avatar?'src="'+E(user.avatar)+'"':'hidden')+'><div><h3>'+E(user.name)+'</h3><bdi>'+E(user.phone)+'</bdi><p>'+E(user.email||user.pending_email||'')+'</p></div></div>'+
+    (user.pending_email?'<small>وثّق بريدك لتفعيل استعادة كلمة المرور بالبريد.</small>':'')+
     '<label>صورة الحساب<input id="portrait" type="file" accept="image/png,image/jpeg,image/webp"></label>'+action('noPhoto','إزالة الصورة','link')+
     '<label>الاسم<input name="name" required maxlength="100" value="'+E(user.name)+'"></label>'+
     (onDesk?'':'<label>عنوان التسليم<input name="address" maxlength="500" value="'+E(user.address)+'"></label>')+

@@ -142,7 +142,7 @@ function showDetails(){
   if(!book)return;
   const liked=state.saved.some(b=>b.id===book.id);
   const qty=inCart(book.id)?.quantity||0;
-  detail.innerHTML='<div class="between"><span class="genre-label">'+E(genreName(book.category))+'</span><small>'+E(book.category?.['description_'+lang()]||'')+'</small>'+
+  detail.innerHTML='<div class="between"><span class="genre-label">'+E(genreName(book.category))+'</span>'+
     '<button class="save" aria-pressed="'+liked+'" aria-label="حفظ في رفّي" title="حفظ في رفّي">'+icon('heart')+'</button></div>'+
     '<button id="flip" title="اقلب الغلاف" aria-label="اقلب الغلاف">'+jacket(book)+'<span class="back">'+E(book.owner?.name||'مكتبة وَرَق')+
     '<br>'+E(genreName(book.category))+'<br>رقم الكتاب '+book.id+'</span></button>'+

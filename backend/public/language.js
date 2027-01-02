@@ -16,6 +16,10 @@ const dictionary=new Map((
 ).split('\n').map(l=>l.split('|')));
 dictionary.set(policyText,'Your phone verifies your identity and your address is used for delivery. The library sees order and contact details. Notes are private. Reviews are shared only with permission. Pay on delivery and return by the due date. Deletion retains anonymous financial records.');
 for(const entry of [
+  'وثّق بريدك لتفعيل استعادة كلمة المرور بالبريد.|Verify your email to enable password recovery.',
+  'اختر إنشاء حساب وأدخل بياناتك أولاً.|Choose Create account and enter your details first.',
+  'استخدم رقم حساب قارئ موثّق.|Enter a verified reader account ID.',
+  'هذا الاستعلام خارج صلاحياتك.|You do not have permission for this query.',
   'مساعد وَرَق|Waraq assistant','صلاحيات الموظفين|Staff access','مساحة الموظف|Staff workspace',
   'هل استلمت كل كتب هذا الطلب؟|Did you receive all the books in this order?','تأكيد الاستلام|Confirm receipt','تم تأكيد الاستلام.|Receipt confirmed.',
   'كتب متأخرة ضمن طلبات الفترة|Overdue books ordered in this period','أيام التأخير|Days overdue',

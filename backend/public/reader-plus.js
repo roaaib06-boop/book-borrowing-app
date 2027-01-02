@@ -87,7 +87,7 @@ async function bookTools(b){
   const hold=rows.find(x=>x.book_id===b.id);
   const buttons=hold?action('reservations',events[hold.kind]):b.quantity?action('reserve','حجز لمدة 24 ساعة'):action('wait','قائمة الانتظار')+action('watch','أعلمني عند التوفر');
   const url=location.origin+'/?book='+b.id;
-  modal(b.title,'<div class="stack"><p>'+E(b.author)+' · '+E(genreName(b.category))+' · '+E(b.owner?.name)+' · '+money(b.price)+'</p><p>'+E(b.description)+'</p>'+
+  modal(b.title,'<div class="stack"><p>'+E(b.author)+' · '+E(genreName(b.category))+' · '+E(b.owner?.name)+' · '+money(b.price)+'</p><p>'+E(b.description)+'</p><small>'+E(b.category?.['description_'+lang()]||'')+'</small>'+
     '<b>'+b.quantity+' نسخ متاحة</b>'+(b.isbn?'<small>ISBN '+E(b.isbn)+'</small>':'')+
     '<div class="grid2">'+action('journal','تقدّم القراءة ومراجعة','')+buttons+action('share','نسخ رابط الكتاب')+action('report','بلاغ عن كتاب')+'</div><h3>كتب مشابهة</h3>'+
     strip(state.books.filter(x=>x.id!==b.id&&(x.category_id===b.category_id||x.author===b.author)))+'</div>',true);

@@ -116,7 +116,7 @@ function render(){
 }
 async function save(path,method,payload,message){
   await api(path,method,payload);
-  dialog.close();await reloadData(message);
+  await reloadData(message);dialog.close();
 }
 function editBook(book={}){
   const id=book.id;
