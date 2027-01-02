@@ -142,7 +142,7 @@ function showDetails(){
   if(!book)return;
   const liked=state.saved.some(b=>b.id===book.id);
   const qty=inCart(book.id)?.quantity||0;
-  detail.innerHTML='<div class="between"><span class="genre-label">'+E(genreName(book.category))+'</span>'+
+  detail.innerHTML='<div class="between"><span class="genre-label">'+E(genreName(book.category))+'</span><small>'+E(book.category?.['description_'+lang()]||'')+'</small>'+
     '<button class="save" aria-pressed="'+liked+'" aria-label="حفظ في رفّي" title="حفظ في رفّي">'+icon('heart')+'</button></div>'+
     '<button id="flip" title="اقلب الغلاف" aria-label="اقلب الغلاف">'+jacket(book)+'<span class="back">'+E(book.owner?.name||'مكتبة وَرَق')+
     '<br>'+E(genreName(book.category))+'<br>رقم الكتاب '+book.id+'</span></button>'+
@@ -213,7 +213,7 @@ function signIn(after){
     demo.focus();
     return;
   }
-  modal('تسجيل الدخول','<form class="stack"><p>نرسل رمز تحقق إلى موبايلك. إذا كان الرقم جديداً ننشئ حساب قارئ بعد التحقّق.</p>'+
+  modal('تسجيل الدخول','<form class="stack"><p>سجّل برقمك وكلمة المرور، أو اختر إنشاء حساب للتحقق برسالة SMS.</p>'+
     '<label>رقم الموبايل<input name="phone" type="tel" dir="ltr" required maxlength="32" autocomplete="tel" placeholder="+963 9•• ••• •••"></label>'+
     '<label id="codeBox" hidden>رمز التحقّق<input name="code" inputmode="numeric" dir="ltr" autocomplete="one-time-code" maxlength="5"></label>'+
     '<span id="loginError" class="error" role="alert"></span><button id="submitLogin">إرسال رمز الدخول</button>'+

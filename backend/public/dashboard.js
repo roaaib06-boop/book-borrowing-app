@@ -109,7 +109,8 @@ function render(){
     html=table('الفهرس والمخزون',['الكتاب','التصنيف','الكمية','السعر','الإجراء'],rows.map(bookRow));
   }else if(report){
     html=graph('عدد الطلبات حسب الحالة',report.orders.map(x=>[statusNames[x.status],x.total]))+
-      graph('النسخ المرسلة والمستلمة',report.books.map(x=>[x.title,x.copies]));
+      graph('النسخ المرسلة والمستلمة',report.books.map(x=>[x.title,x.copies]))+
+      table('كتب متأخرة ضمن طلبات الفترة',['الطلب','الكتاب','موعد الإرجاع','أيام التأخير'],report.overdue.map(x=>['#'+x.id,E(x.title),E(x.return_date),x.days]));
   }
   $('#data').innerHTML=html;$('#export').disabled=!report;
 }
@@ -155,7 +156,7 @@ function editOrder(o){
   $('#payment').onclick=()=>{if(confirm(tr('تأكيد العملية؟')))update('payment-status',{payment_status:paid?'unpaid':'paid'});};
 }
 $('#newCategory').onclick=()=>{
-  modal('تصنيف جديد','<form class="stack"><label>اسم التصنيف<input name="name" required maxlength="100"></label><label>العربية<input required name="name_ar" maxlength="100"></label><label>English<input required name="name_en" maxlength="100"></label><button>إضافة التصنيف</button></form>');
+  modal('تصنيف جديد','<form class="stack"><label>اسم التصنيف<input name="name" required maxlength="100"></label><label>العربية<input required name="name_ar" maxlength="100"></label><label>English<input required name="name_en" maxlength="100"></label>'+categoryDescriptions({})+'<button>إضافة التصنيف</button></form>');
   formHandler(values=>{
     if(state.categories.some(c=>genreName(c)===values.name.trim()||c.name.toLowerCase()===values.name.trim().toLowerCase()))throw Error('هذا التصنيف موجود.');
     return save('categories','POST',values,'تمت إضافة التصنيف.');

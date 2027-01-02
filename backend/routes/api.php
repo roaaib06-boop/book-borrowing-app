@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\GoogleController;
 use App\Http\Controllers\Api\AccountController as Account;
 use App\Http\Middleware\BrowserToken;
+use App\Http\Controllers\Api\RecoveryController;
+use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\CommunityController as Community;
 
 // Presentation uses a separate database, a local-only flag and non-dialable sample accounts.
@@ -27,6 +29,9 @@ if (config('app.showcase')) {
 } else {
     Route::get('/google/start',[GoogleController::class,'start'])->middleware('throttle:10,1');
     Route::get('/google/callback',[GoogleController::class,'finish'])->middleware('throttle:10,1');
+    Route::post('/auth/recovery/request',[RecoveryController::class,'send'])->middleware('throttle:6,1');
+    Route::post('/auth/recovery/verify',[RecoveryController::class,'verify'])->middleware('throttle:12,1');
+    Route::post('/auth/recovery/complete',[RecoveryController::class,'complete'])->middleware('throttle:10,1');
     Route::post('/auth/sign-in',[AuthController::class,'signIn'])->middleware('throttle:10,1');
     // [AUTH] Registration and OTP are public. The session token protects writes.
     // المصادقة
@@ -59,6 +64,13 @@ Route::middleware('auth:sanctum')->group(function () {
     }
     Route::get('/auth/me', fn (\Illuminate\Http\Request $request) => ['user' => $request->user()]);
     Route::patch('/auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:6,1');
+    Route::post('/orders/{order}/confirm-receipt',[OrderController::class,'confirmReceipt']);
+    Route::get('/team',[TeamController::class,'index']);
+    Route::put('/team',[TeamController::class,'grant'])->middleware('throttle:15,1');
+    Route::delete('/team/{id}',[TeamController::class,'revoke']);
+    Route::get('/work/{owner}/{section}',[TeamController::class,'work']);
+    Route::post('/work/{owner}/orders/{order}',[TeamController::class,'process']);
+    Route::post('/assistant',[TeamController::class,'assist'])->middleware('throttle:30,1');
     Route::get('/inventory', [BookController::class, 'inventory']);
     Route::get('/cart', [CartController::class, 'index']);
     Route::put('/cart/{book}', [CartController::class, 'put']);

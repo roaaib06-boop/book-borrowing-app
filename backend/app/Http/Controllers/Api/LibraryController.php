@@ -49,11 +49,16 @@ class LibraryController extends Controller
         ]);
         $rows = $this->entries($request)->where('o.created_at', '>=', $dates['from'])
             ->where('o.created_at', '<', CarbonImmutable::parse($dates['to'])->addDay());
+        $overdue=(clone $rows)->whereIn('o.status',['sent','received'])->whereNull('i.returned_at')
+            ->where('i.return_date','<',today()->toDateString())->orderBy('i.return_date')
+            ->get(['o.id','b.title','i.return_date'])->each(function($i){
+                $i->days=(int) CarbonImmutable::parse($i->return_date)->startOfDay()->diffInDays(today());
+            });
         $books = (clone $rows)->whereIn('o.status', ['sent', 'received'])
             ->groupBy('b.id', 'b.title')->selectRaw('b.id, b.title, SUM(i.quantity) as copies')
             ->orderByDesc('copies')->get();
         $orders = $rows->groupBy('o.status')->selectRaw('o.status, COUNT(DISTINCT o.id) as total')->get();
-        return response()->json(['books' => $books, 'orders' => $orders]);
+        return response()->json(['books' => $books, 'orders' => $orders,'overdue'=>$overdue]);
     }
 
     public function alerts(Request $request)

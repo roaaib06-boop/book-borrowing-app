@@ -99,6 +99,7 @@ class OtpService
             $otp->account_id = $account;
             $otp->otp = Hash::make($code);
             $otp->reader_name = $registration['name'] ?? null;
+            $otp->reader_email = $registration['email'] ?? null;
             $otp->reader_password = $registration ? Hash::make($registration['password']) : null;
             $otp->expires_at = now()->addMinutes(10);
             $otp->used = false;

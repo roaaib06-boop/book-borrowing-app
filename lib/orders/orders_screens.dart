@@ -101,6 +101,30 @@ class OrderDetailsScreen extends StatelessWidget {
                   subtitle: Text(order.location ?? ''),
                   leading: const Icon(Icons.receipt_long),
                 ),
+                if(order.status==OrderStatus.shipped && source is ConnectedOrdersSource && !(source as ConnectedOrdersSource).api.isOwner)
+                  Padding(padding:const EdgeInsets.all(16),child:FilledButton.icon(
+                    icon:const Icon(Icons.inventory_2_outlined),
+                    label:Text(t('تأكيد الاستلام','Confirm receipt')),
+                    onPressed:()async{
+                      final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+                        title:Text(t('هل استلمت كل كتب هذا الطلب؟','Received every book in this order?')),
+                        actions:[
+                          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(t('رجوع','Back'))),
+                          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(t('تأكيد','Confirm'))),
+                        ],
+                      ));
+                      if(ok!=true||!context.mounted)return;
+                      try{
+                        await (source as ConnectedOrdersSource).api.confirmReceipt(orderId);
+                        reload();
+                      }catch(_){
+                        if(context.mounted){
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('راجع حالة الطلب وحاول مجدداً.','Refresh the order and retry.'))));
+                          reload();
+                        }
+                      }
+                    },
+                  )),
                 // [F2] موعد إرجاع كل كتاب
                 for (final book in order.books)
                   ListTile(

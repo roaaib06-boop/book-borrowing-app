@@ -166,6 +166,15 @@ class _ReaderCenterState extends State<_ReaderCenter> {
               textDirection: TextDirection.ltr,
             ),
             const SizedBox(height: 12),
+            if(!widget.api.showcase && !widget.api.needsPassword)
+              OutlinedButton.icon(
+                icon:const Icon(Icons.mark_email_read_outlined),
+                onPressed:()async{
+                  final done=await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>_MailFlow(widget.api,verify:true)));
+                  if(mounted && done==true){setState(()=>message=t('تم توثيق البريد','Email verified'));}
+                },
+                label:Text(widget.api.profile['email']??t('توثيق البريد','Verify email')),
+              ),
             _field(name, t('الاسم', 'Name')),
             _field(address, t('عنوان التسليم', 'Delivery address'), min: 0),
             SwitchListTile(

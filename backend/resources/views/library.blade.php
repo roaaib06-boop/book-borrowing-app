@@ -10,6 +10,7 @@
   <script defer src="/account.js"></script>
   <script defer src="/community.js"></script>
   <script defer src="/language.js"></script><script defer src="/covers.js"></script><script defer src="/shelf.js"></script><script defer src="/reader-plus.js"></script>
+  <script defer src="/team.js"></script>
 </head>
 <body class="reader" data-showcase="{{ config('app.showcase') ? 1 : 0 }}">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">

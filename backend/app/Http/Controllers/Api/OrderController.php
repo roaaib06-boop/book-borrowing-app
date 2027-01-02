@@ -103,10 +103,14 @@ class OrderController extends Controller
     private function owned(Request $request, Order $order): Order
     {
         $owner=$request->user();
-        abort_unless($owner->role==='owner',403);
+        $library=$request->attributes->get('staffLibrary');
+        if (!$library) {
+            abort_unless($owner->role==='owner',403);
+            $library=$owner->id;
+        }
         $locked=Order::with('items.book')->lockForUpdate()->findOrFail($order->id);
         abort_unless($locked->items->isNotEmpty() &&
-            $locked->items->every(fn($line)=>$line->book?->owner_id === $owner->id),403);
+            $locked->items->every(fn($line)=>$line->book?->owner_id === $library),403);
         return $locked;
     }
 
@@ -175,6 +179,24 @@ class OrderController extends Controller
             $order->save();
             Circulation::notice($order->borrower_id,$next,'#'.$order->id);
             return ['order'=>$order->fresh('items.book')];
+        },3);
+    }
+
+    public function confirmReceipt(Request $request, Order $order)
+    {
+        abort_unless($request->user()->role==='borrower',403);
+        abort_if(count($request->all()),422);
+        return DB::transaction(function () use ($request,$order) {
+            $order=Order::with('items.book')->lockForUpdate()->findOrFail($order->id);
+            abort_unless($order->borrower_id===$request->user()->id,403);
+            abort_unless($order->status==='sent' && $order->inventory_deducted,409,'تأكيد الاستلام متاح بعد الإرسال فقط.');
+            $order->status='received';
+            $order->received_at=now();
+            $order->save();
+            foreach ($order->items->pluck('book.owner_id')->filter()->unique() as $id)
+                Circulation::notice($id,'received','#'.$order->id);
+            Circulation::notice($order->borrower_id,'received','#'.$order->id);
+            return ['order'=>$order];
         },3);
     }
 

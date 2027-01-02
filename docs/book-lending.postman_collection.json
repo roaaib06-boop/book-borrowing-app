@@ -134,6 +134,21 @@
    "key": "isbn",
    "value": "",
    "type": "string"
+  },
+  {
+   "key": "recovery_ticket",
+   "value": "",
+   "type": "string"
+  },
+  {
+   "key": "staff_account",
+   "value": "",
+   "type": "string"
+  },
+  {
+   "key": "grant_id",
+   "value": "",
+   "type": "string"
   }
  ],
  "item": [
@@ -167,7 +182,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"name\": \"Test borrower\",\n  \"phone\": \"{{phone}}\",\n  \"password\": \"{{password}}\",\n  \"role\": \"borrower\"\n}",
+       "raw": "{\n  \"name\": \"Test borrower\",\n  \"phone\": \"{{phone}}\",\n  \"password\": \"{{password}}\",\n  \"role\": \"borrower\",\n  \"email\": \"{{email}}\",\n  \"password_confirmation\": \"{{password}}\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -933,6 +948,117 @@
        }
       }
      ]
+    },
+    {
+     "name": "Request recovery email",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/auth/recovery/request",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "recovery",
+        "request"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"{{email}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "Verify recovery code • copy ticket",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/auth/recovery/verify",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "recovery",
+        "verify"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"{{email_code}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "Save new password",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/auth/recovery/complete",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "recovery",
+        "complete"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"{{email}}\",\n  \"ticket\": \"{{recovery_ticket}}\",\n  \"password\": \"{{new_password}}\",\n  \"password_confirmation\": \"{{new_password}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
     }
    ]
   },
@@ -2225,6 +2351,44 @@
        }
       }
      ]
+    },
+    {
+     "name": "Confirm own sent order",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/orders/{{order_id}}/confirm-receipt",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "orders",
+        "{{order_id}}",
+        "confirm-receipt"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{borrower_token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
     }
    ]
   },
@@ -3253,6 +3417,212 @@
        }
       }
      ]
+    }
+   ]
+  },
+  {
+   "name": "Team and assistant",
+   "item": [
+    {
+     "name": "List employees",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/team",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "team"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{owner_token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Grant inventory access",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/team",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "team"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{owner_token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"account\": \"{{staff_account}}\",\n  \"permissions\": [\n    \"stock\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "Staff inventory",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/work/{{owner_id}}/stock",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "work",
+        "{{owner_id}}",
+        "stock"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{borrower_token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Ask assistant",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/assistant",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "assistant"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{owner_token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"owner\": \"{{owner_id}}\",\n  \"question\": \"ملخص اليوم\",\n  \"lang\": \"ar\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "Revoke access",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/team/{{grant_id}}",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "team",
+        "{{grant_id}}"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{owner_token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
     }
    ]
   }

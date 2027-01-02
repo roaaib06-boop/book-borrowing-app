@@ -49,10 +49,13 @@ class AuthController extends Controller
         $phone = $this->phone($request);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'password' => ['required', 'string', 'min:8', 'max:72'],
+            'email'=>['required','string','email','max:254'],
+            'password' => ['required', 'string','confirmed','min:8','max:72'],
             'role' => ['sometimes', 'in:borrower'],
         ]);
         abort_if(User::where('phone', $phone)->exists(), 422, 'الرقم مسجّل. استخدم تسجيل الدخول.');
+        $data['email']=Str::lower($data['email']);
+        abort_if(User::whereEmail($data['email'])->exists(),422,'هذا البريد مرتبط بحساب آخر.');
         return $this->send($phone, $data);
     }
 
@@ -61,7 +64,7 @@ class AuthController extends Controller
         $phone=$this->phone($request);
         $purpose=$request->validate(['purpose'=>'sometimes|required|in:login,reset,reactivate'])['purpose']??'login';
         $user=User::wherePhone($phone)->first();
-        if ($purpose!=='login') abort_unless($user,422,'تحقق من الرقم المسجّل.');
+        if ($purpose!=='login' || $request->boolean('existing_only')) abort_unless($user,422,'تحقق من الرقم المسجّل.');
         if ($purpose==='reactivate') abort_unless($user->disabled_at,422);
         elseif ($user?->disabled_at) abort(422,'الحساب معطّل. اختر إعادة التفعيل.');
         if ($user?->two_factor && $purpose!=='reset') {
@@ -140,10 +143,12 @@ class AuthController extends Controller
             abort_if($user->disabled_at && $purpose!=='reactivate',422);
             if (!$user->exists) {
                 abort_unless($purpose==='login',422);
+                abort_unless($otp->reader_email && $otp->reader_password,422,'اختر إنشاء حساب وأدخل بياناتك أولاً.');
+                $user->pending_email=$otp->reader_email;
                 $user->role=FirstOwner::claim($phone) ? 'owner' : 'borrower';
-                $user->name=$otp->reader_name??'قارئ';
-                $user->needs_password=!$otp->reader_password;
-                $user->password=$otp->reader_password??Str::random(48);
+                $user->name=$otp->reader_name;
+                $user->needs_password=false;
+                $user->password=$otp->reader_password;
             }
             if ($request->boolean('consent')) $user->consented_at=now();
             if ($purpose==='reactivate') $user->disabled_at=null;

@@ -9,7 +9,7 @@ click('daily',()=>period(false));click('monthly',()=>period(true));
 $('#export').onclick=()=>{
   if(!state.report)return;
   downloadCsv('Waraq-'+dates.elements.from.value+'-'+dates.elements.to.value,[['Report','Name','Count'],
-    ...state.report.orders.map(o=>['Orders',o.status,o.total]),...state.report.books.map(b=>['Copies',b.title,b.copies])]);
+    ...state.report.orders.map(o=>['Orders',o.status,o.total]),...state.report.overdue.map(x=>['Days late','#'+x.id+' '+x.title,x.days]),...state.report.books.map(b=>['Copies',b.title,b.copies])]);
 };
 dates.addEventListener('input',()=>{$('#export').disabled=true;reportNumber++;});
 click('operations',async()=>{
@@ -35,7 +35,7 @@ function categoriesPanel(){
     (mine.map(c=>action('cat'+c.id,E(genreName(c)))).join('')||empty)+'</div>');
   click('createCat',()=>$('#newCategory').click());
   mine.forEach(c=>click('cat'+c.id,()=>{
-    modal('تعديل التصنيف','<form class="stack"><label>العربية<input required maxlength="100" name="name_ar" value="'+E(c.name_ar||c.name)+'"></label><label>English<input required maxlength="100" name="name_en" value="'+E(c.name_en||c.name)+'"></label><button>حفظ</button>'+action('drop','حذف التصنيف','danger')+'</form>');
+    modal('تعديل التصنيف','<form class="stack"><label>العربية<input required maxlength="100" name="name_ar" value="'+E(c.name_ar||c.name)+'"></label><label>English<input required maxlength="100" name="name_en" value="'+E(c.name_en||c.name)+'"></label>'+categoryDescriptions(c)+'<button>حفظ</button>'+action('drop','حذف التصنيف','danger')+'</form>');
     formHandler(v=>save('categories/'+c.id,'PATCH',v,'تم الحفظ'));
     click('drop',async()=>{if(confirm(tr('حذف التصنيف؟')))await save('categories/'+c.id,'DELETE',{},'تم الحفظ');});
   }));

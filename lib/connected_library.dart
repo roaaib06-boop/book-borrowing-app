@@ -11,6 +11,7 @@ import 'orders/orders_screens.dart';
 
 part 'connected/insights.dart';
 part 'connected/account_screen.dart';
+part 'connected/mail_flow.dart';
 part 'connected/catalog_screen.dart';
 part 'connected/manage_books_screen.dart';
 part 'connected/order_draft_screen.dart';

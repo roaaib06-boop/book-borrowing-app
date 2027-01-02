@@ -223,7 +223,21 @@ class LendingApi {
   }
 
   // [AUTH] Registration, OTP login, and logout endpoints.
-  Future<void> register(String name, String phone, String password) async {
+  Future<void> confirmReceipt(int id) async {
+    await _request('POST','orders/$id/confirm-receipt');
+  }
+
+  Future<Json> recovery(String step, Json body) =>
+      _request('POST','auth/recovery/$step',body: body);
+
+  Future<bool> verifyEmail(Json body) async {
+    final data = await _request('POST','profile/email',body: body);
+    if(data['user']==null) return false;
+    _accept(data);
+    return true;
+  }
+
+  Future<void> register(String name, String phone, String password, String email, String confirmation) async {
     await _request(
       'POST',
       'auth/register',
@@ -231,13 +245,14 @@ class LendingApi {
         'name': name,
         'phone': phone,
         'password': password,
+        'email': email,'password_confirmation':confirmation,
         'role': 'borrower',
       },
     );
   }
 
   Future<void> requestCode(String phone) async {
-    await _request('POST', 'auth/request-otp', body: {'phone': phone});
+    await _request('POST', 'auth/request-otp', body: {'phone': phone,'existing_only':true});
   }
 
   Future<void> verifyCode(String phone, String code) async {

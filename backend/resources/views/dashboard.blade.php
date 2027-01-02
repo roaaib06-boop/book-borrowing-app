@@ -12,6 +12,7 @@
   <script defer src="/community.js"></script>
   <script defer src="/language.js"></script>
   <script src="/dashboard.js" defer></script><script defer src="/desk-plus.js"></script>
+  <script defer src="/team.js"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -51,7 +52,7 @@
       <button data-tab="orders"><svg><use href="#orders"/></svg>الطلبات <span id="badge" hidden></span></button>
       <button data-tab="books"><svg><use href="#books"/></svg>الكتب</button>
       <button data-tab="reports"><svg><use href="#chart"/></svg>التقارير</button>
-    <button id="operations">متابعة المكتبة</button><button id="alerts">التنبيهات</button></nav>
+    <button id="assistant">مساعد وَرَق</button><button id="manageTeam">صلاحيات الموظفين</button><button id="operations">متابعة المكتبة</button><button id="alerts">التنبيهات</button></nav>
     <div class="account">
       <strong id="user"></strong>
       <button id="ownerAccount">الملف الشخصي</button><button id="locale">EN</button><button id="change"><svg><use href="#key"/></svg>تغيير كلمة المرور</button>

@@ -41,7 +41,8 @@ class LendingFlowTest extends TestCase
             $codes[$request['to']] = $matches[0];
             return Http::response(['success' => true], 202);
         });
-        $this->postJson('/api/auth/request-otp', ['phone' => '٠٩١٠ ٠٠٠ ٠٠٢'])->assertOk()->assertJsonMissingPath('code');
+        $this->postJson('/api/auth/register', ['phone' => '٠٩١٠ ٠٠٠ ٠٠٢','name'=>'Reader','email'=>'reader@example.test',
+            'password'=>'Before-123','password_confirmation'=>'Before-123'])->assertCreated()->assertJsonMissingPath('code');
         $this->assertDatabaseCount('users', 1);
         $phone = '+963910000002';
         $code = $codes[$phone];
@@ -49,14 +50,14 @@ class LendingFlowTest extends TestCase
         $this->postJson('/api/auth/request-otp', compact('phone'))->assertStatus(429);
         $this->postJson('/api/auth/verify-otp', ['phone' => $phone, 'code' => '00000'])->assertUnprocessable();
         $reader = $this->postJson('/api/auth/verify-otp', compact('phone', 'code'))->assertOk()
-            ->assertJsonPath('user.role', 'borrower')->assertJsonPath('user.needs_password', true)
+            ->assertJsonPath('user.role', 'borrower')->assertJsonPath('user.needs_password', false)
             ->assertJsonMissingPath('user.password');
         $this->postJson('/api/auth/verify-otp', compact('phone', 'code'))->assertUnprocessable();
         $this->postJson('/api/auth/request-otp', ['phone' => $owner->phone])->assertOk();
         $this->postJson('/api/auth/verify-otp', ['phone' => '+963910000001', 'code' => $codes['+963910000001']])
             ->assertOk()->assertJsonPath('user.role', 'owner');
         $this->withToken($reader->json('token'))->patchJson('/api/auth/password', [
-            'password' => 'New-pass-867', 'password_confirmation' => 'New-pass-867',
+            'current_password'=>'Before-123','password' => 'New-pass-867', 'password_confirmation' => 'New-pass-867',
         ])->assertOk();
         $this->assertFalse(User::wherePhone($phone)->first()->needs_password);
         Http::assertSentCount(2);
@@ -70,7 +71,7 @@ class LendingFlowTest extends TestCase
             $codes[] = $matches[0];
             return Http::response([], 200);
         });
-        $input = ['phone' => '+12025550131', 'name' => 'A', 'password' => 'Registered456'];
+        $input = ['phone' => '+12025550131', 'name' => 'A','email'=>'book@example.test','password_confirmation'=>'Registered456', 'password' => 'Registered456'];
         $this->postJson('/api/auth/register', $input + ['role' => 'owner'])->assertUnprocessable();
         $this->postJson('/api/auth/register', $input)->assertCreated();
         $this->travel(61)->seconds();

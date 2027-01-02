@@ -145,8 +145,14 @@ async function orders(){
       const items=rows.filter(o=>normalize('#'+o.id+' '+o.items.map(i=>i.book_title||i.book?.title).join(' ')).includes(q)&&
         (t==='all'||o.status===t||o.payment_status===t||o.items.some(i=>t==='returned'?i.returned_at:t==='current'?!i.returned_at:t==='late'&&!i.returned_at&&['sent','received'].includes(o.status)&&daysLeft(i)<0)));
       $('#list').innerHTML=items.map(o=>'<details><summary>#'+o.id+' · '+shortDate(o.created_at)+' · '+E(statusNames[o.status])+' · '+events[o.payment_status]+'</summary>'+
+        (o.status==='sent'?action('receipt'+o.id,'تأكيد الاستلام',''):'')+
         (o.received_at?'<small>'+tr('تاريخ الاستلام')+' · '+shortDate(o.received_at)+'</small>':'')+orderItems(o)+'</details>').join('')||empty;
       items.forEach(bindReturns);
+      items.filter(o=>o.status==='sent').forEach(o=>click('receipt'+o.id,async()=>{
+        if(!confirm(tr('هل استلمت كل كتب هذا الطلب؟')))return;
+        await api('orders/'+o.id+'/confirm-receipt','POST');
+        await orders();toast(tr('تم تأكيد الاستلام.'));
+      }));
       click('csv',()=>downloadCsv('Waraq-loans',[['Order','Created','Received','Status','Payment','Title','Copies','Unit fee','Due','Returned'],
         ...items.flatMap(o=>o.items.map(i=>[o.id,o.created_at,o.received_at,o.status,o.payment_status,i.book_title||i.book?.title,i.quantity,i.unit_price,lineDate(i),i.returned_at]))]));
     }

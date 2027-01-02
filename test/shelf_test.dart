@@ -62,6 +62,9 @@ void main() {
             MaterialApp(home: ConnectedLibrary(api: api)),
       ),
     );
+    await tester.ensureVisible(find.text('الدخول برمز'));
+    await tester.tap(find.text('الدخول برمز'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '0900000000');
     await tester.tap(find.text('أرسل رمز الدخول'));
     await tester.pumpAndSettle();

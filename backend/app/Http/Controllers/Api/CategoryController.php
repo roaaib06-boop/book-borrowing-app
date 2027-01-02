@@ -22,6 +22,7 @@ class CategoryController extends Controller
         abort_unless($request->user()->role === 'owner', 403);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100', 'unique:categories,name'],
+            'description_ar'=>'nullable|string|max:600','description_en'=>'nullable|string|max:600',
             'name_en'=>'nullable|string|max:100','name_ar'=>'nullable|string|max:100',
         ]);
 
@@ -35,7 +36,8 @@ class CategoryController extends Controller
     public function update(Request $request, Category $category)
     {
         abort_unless($request->user()->role==='owner' && $category->owner_id===$request->user()->id,403);
-        $category->update($request->validate(['name_ar'=>'required|string|max:100','name_en'=>'required|string|max:100']));
+        $category->update($request->validate(['description_ar'=>'nullable|string|max:600','description_en'=>'nullable|string|max:600',
+            'name_ar'=>'required|string|max:100','name_en'=>'required|string|max:100']));
         return ['category'=>$category];
     }
 

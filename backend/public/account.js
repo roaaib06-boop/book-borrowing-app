@@ -59,8 +59,8 @@ function countdown(b,sec=60){
 }
 function loginForm(form,owner,onSuccess){
   const phone=form.elements.phone,err=form.querySelector('#loginError'),submit=form.querySelector('#submitLogin');
-  let busy=false,mode='otp',waiting=false;
-  const modes=[['otp','رمز لمرة واحدة'],['password','كلمة المرور'],...(!owner?[['create','إنشاء حساب'],['reactivate','إعادة التفعيل']]:[]),['reset','نسيت كلمة المرور']];
+  let busy=false,mode='password',waiting=false,ticket='',clock;
+  const modes=[['otp','رمز لمرة واحدة'],['password','كلمة المرور'],...(!owner?[['create','إنشاء حساب'],['reactivate','إعادة التفعيل']]:[]),['mail','استعادة بالبريد'],['reset','استعادة عبر SMS']];
   phone.parentElement.insertAdjacentHTML('beforebegin','<label>طريقة الدخول<select name="mode">'+opt(modes,mode)+'</select></label>');
   const box=form.querySelector('#codeBox'), retries=form.querySelector('#retries'),code=form.elements.code;
   box.insertAdjacentHTML('beforebegin','<div class="stack" id="creds"></div>');
@@ -69,27 +69,68 @@ function loginForm(form,owner,onSuccess){
   const google=()=>{if(client.google&&!form.querySelector('.google'))submit.insertAdjacentHTML('afterend','<a class="google" href="/api/google/start?owner='+(owner?1:0)+'">Google · دخول ببريد موثّق مسبقاً</a>');};
   if(restored)restored.then(google).catch(()=>{});else queueMicrotask(()=>restored?.then(google).catch(()=>{}));
   const select=form.elements.mode,creds=form.querySelector('#creds'),extra=form.querySelector('#resetArea');
+  submit.insertAdjacentHTML('afterend',action('forgot','نسيت كلمة المرور؟','link'));
+  const forgot=form.querySelector('#forgot');
+  forgot.onclick=()=>{if(!busy){select.value='mail';reset();creds.querySelector('input').focus();}};
   function reset(){
+    clearInterval(clock);ticket='';
+    form.querySelector('#resend').hidden=false;
+    form.querySelector('#editPhone').textContent=select.value==='mail'?'تغيير البريد':'تغيير الرقم';
     mode=select.value;waiting=false;err.textContent=code.value=extra.innerHTML='';
     phone.readOnly=select.disabled=code.required=false;box.hidden=retries.hidden=true;
+    const mail=mode==='mail';
+    phone.parentElement.hidden=mail;phone.required=!mail;
+    code.maxLength=mail?6:5;code.disabled=false;
+    forgot.hidden=mode!=='password';
+    for(const key of ['consent','remember']){
+      const el=form.elements[key];if(el){el.disabled=mail;el.parentElement.hidden=mail;}
+    }
     creds.hidden=false;
-    creds.innerHTML=mode==='create'?'<label>الاسم<input name="name" maxlength="100" required autocomplete="name"></label>'+createPassword:
+    const emailField='<label>البريد الإلكتروني<input type="email" dir="ltr" name="email" required autocomplete="email" maxlength="254"></label>';
+    creds.innerHTML=mail?emailField+'<small>'+(client.email?'أدخل البريد الموثّق لحسابك.':'خدمة البريد غير مفعّلة على الخادم.')+'</small>'+action('viaPhone','استعادة عبر SMS','link'):mode==='create'?emailField+'<label>الاسم<input name="name" maxlength="100" required autocomplete="name"></label>'+createPassword:
       mode==='password'||mode==='reactivate'?'<label>كلمة المرور<input name="password" type="password" maxlength="72" autocomplete="current-password" '+(mode==='password'?'required':'')+'></label>':'';
+    if(mail)creds.querySelector('#viaPhone').onclick=()=>{if(!busy){select.value='reset';reset();}};
     strength(creds);
-    submit.textContent=mode==='password'?'تسجيل الدخول':'إرسال رمز الدخول';
+    submit.textContent=mail?'إرسال رمز الاستعادة':mode==='password'?'تسجيل الدخول':'إرسال رمز الدخول';
   }
   async function finish(data){
     if(data.reset){select.value='password';reset();err.textContent='تم الحفظ. سجّل الدخول بكلمة المرور الجديدة.';return;}
     token=data.token;user=data.user;await storeBrowser(form.elements.remember.checked);client.user=user;
     if((user.role==='owner')!==owner){location.assign(owner?'/':'/dashboard');return;}
     applyPreferences();form.reset();await onSuccess();
+    if(user?.pending_email && client.email && !user.needs_password)identity('email');
   }
   async function send(again=false){
     if(busy)return;
-    busy=submit.disabled=true;err.textContent='';
+    busy=submit.disabled=select.disabled=true;err.textContent='';
     const number=latin(phone.value).replace(/[\s().-]/g,'');
-    const data={phone:number,purpose:['reset','reactivate'].includes(mode)?mode:'login'};
+    const data={phone:number,existing_only:true,purpose:['reset','reactivate'].includes(mode)?mode:'login'};
     try{
+      if(mode==='mail'){
+        const input=creds.querySelector('input'),email=input.value.trim();
+        if(ticket){
+          const payload={email,ticket,password:extra.querySelector('[name=password]').value,password_confirmation:extra.querySelector('[name=password_confirmation]').value};
+          await finish(await api('auth/recovery/complete','POST',payload));return;
+        }
+        if(waiting&&!again){
+          const result=await api('auth/recovery/verify','POST',{email,code:latin(code.value.trim())});
+          ticket=result.ticket;clearInterval(clock);box.hidden=code.disabled=creds.hidden=true;
+          form.querySelector('#resend').hidden=true;
+          extra.innerHTML='<small>اختر كلمة مرور خلال خمس دقائق.</small>'+createPassword;strength(extra);
+          submit.textContent='حفظ كلمة المرور';extra.querySelector('input').focus();return;
+        }
+        const result=await api('auth/recovery/request','POST',{email});
+        waiting=select.disabled=input.readOnly=code.required=true;
+        box.hidden=retries.hidden=false;code.value='';code.focus();
+        const resend=form.querySelector('#resend');resend.hidden=false;countdown(resend,result.retry_after);
+        submit.textContent='تأكيد الرمز';
+        extra.innerHTML='<small>إذا كان البريد موثّقاً، سيصلك رمز من ستة أرقام.</small><bdi dir="ltr"></bdi>';
+        const end=Date.now()+result.expires_in*1000;
+        const tick=()=>{const n=Math.max(0,Math.ceil((end-Date.now())/1000));
+          extra.querySelector('bdi').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+          if(!n||!extra.isConnected)clearInterval(clock);};
+        clearInterval(clock);clock=setInterval(tick,1000);tick();return;
+      }
       if(!/^(?:\+|00)?[0-9]{8,15}$/.test(number))throw Error('تحقق من الرقم ومفتاح البلد.');
       if(waiting&&!again){
         data.code=latin(code.value.trim());data.consent=!!form.elements.consent?.checked;
@@ -97,7 +138,7 @@ function loginForm(form,owner,onSuccess){
         if(mode==='reset')Object.assign(data,{password:extra.querySelector('[name=password]').value,password_confirmation:extra.querySelector('[name=password_confirmation]').value});
         await finish(await api('auth/verify-otp','POST',data));return;
       }
-      if(mode==='create')Object.assign(data,{name:form.elements.name.value,password:form.elements.password.value});
+      if(mode==='create')Object.assign(data,{name:form.elements.namedItem('name').value,email:form.elements.email.value,password:form.elements.password.value,password_confirmation:form.elements.password_confirmation.value});
       if(mode==='password'||mode==='reactivate')data.password=form.elements.password.value;
       const result=await api(mode==='create'?'auth/register':mode==='password'?'auth/sign-in':'auth/request-otp','POST',data);
       if(result.token){await finish(result);return;}
@@ -107,10 +148,10 @@ function loginForm(form,owner,onSuccess){
       submit.textContent='تأكيد الرمز والدخول';
       countdown(form.querySelector('#resend'));
     }catch(e){err.textContent=e.message;}
-    finally{busy=submit.disabled=false;}
+    finally{busy=submit.disabled=false;select.disabled=waiting;}
   }
   select.onchange=reset;form.onsubmit=e=>{e.preventDefault();send();};
-  form.querySelector('#resend').onclick=()=>send(true);form.querySelector('#editPhone').onclick=()=>{reset();phone.focus();};reset();
+  form.querySelector('#resend').onclick=()=>send(true);form.querySelector('#editPhone').onclick=()=>{if(busy)return;reset();(mode==='mail'?creds.querySelector('input'):phone).focus();};reset();
 }
 const policyText='نستخدم رقمك للتحقق وعنوانك لتوصيل الكتب. ترى المكتبة بيانات الطلب والتواصل، وتبقى ملاحظاتك خاصة. لا تُنشر مراجعتك إلا باختيارك. تلتزم بالإرجاع في الموعد والدفع عند الاستلام. يحتفظ السجل المالي بعد الحذف ببيانات غير معرّفة.';
 function profile(){
@@ -129,9 +170,11 @@ function profile(){
     '<label class="tick"><input type="checkbox" name="history"'+checked(p.history!==false)+'>حفظ سجل البحث والمشاهدة</label><button>حفظ التغييرات</button></form>'+
     '<hr><div class="grid2">'+action('password',user.needs_password?'تعيين كلمة المرور':'تغيير كلمة المرور')+action('sessions','الأجهزة والجلسات')+
     (ready?action('phoneEdit','تغيير الهاتف')+action('emailEdit','توثيق البريد')+action('double',user.two_factor?'إيقاف التحقق بخطوتين':'تفعيل التحقق بخطوتين'):'')+
+    (!onDesk?action('myWork','مساحة الموظف'):'')+
     action('clearData','مسح البيانات المحلية')+action('logOut','تسجيل الخروج')+
     (!onDesk&&ready?action('closeMe','تعطيل أو حذف الحساب','danger'):'')+'</div>'+
     (!client.showcase&&user.needs_password?'<small>عيّن كلمة مرور لإدارة حماية حسابك.</small>':'')+'<details><summary>الشروط وسياسة الخصوصية</summary>'+policyText+'</details>');
+  if(!onDesk)click('myWork',staffSpace);
   let avatar=user.avatar||null;
   $('#portrait').onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
@@ -171,6 +214,7 @@ function identity(kind){
   const email=kind==='email';
   if(email&&!client.email)return modal('توثيق البريد','<p>خدمة البريد غير مفعّلة على الخادم.</p>');
   modal(email?'توثيق البريد':'تغيير الهاتف','<form class="stack">'+current+'<label>'+(email?'البريد الإلكتروني':'رقم الموبايل')+'<input required type="'+(email?'email':'tel')+'" name="'+kind+'"></label><label hidden id="pin">رمز التحقّق<input name="code" inputmode="numeric" maxlength="'+(email?6:5)+'"></label><button id="submitCode">إرسال الرمز</button></form>');
+  if(email)$('#body [name=email]').value=user.pending_email||user.email||'';
   strength($('#body'));
   formHandler(async v=>{
     const data=await api('profile/'+kind,'POST',v);

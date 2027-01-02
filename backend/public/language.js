@@ -16,6 +16,14 @@ const dictionary=new Map((
 ).split('\n').map(l=>l.split('|')));
 dictionary.set(policyText,'Your phone verifies your identity and your address is used for delivery. The library sees order and contact details. Notes are private. Reviews are shared only with permission. Pay on delivery and return by the due date. Deletion retains anonymous financial records.');
 for(const entry of [
+  'مساعد وَرَق|Waraq assistant','صلاحيات الموظفين|Staff access','مساحة الموظف|Staff workspace',
+  'هل استلمت كل كتب هذا الطلب؟|Did you receive all the books in this order?','تأكيد الاستلام|Confirm receipt','تم تأكيد الاستلام.|Receipt confirmed.',
+  'كتب متأخرة ضمن طلبات الفترة|Overdue books ordered in this period','أيام التأخير|Days overdue',
+  'نسيت كلمة المرور؟|Forgot password?','استعادة بالبريد|Recover by email','استعادة عبر SMS|Recover by SMS',
+  'أدخل البريد الموثّق لحسابك.|Enter the verified email on your account.','تغيير البريد|Change email',
+  'إذا كان البريد موثّقاً، سيصلك رمز من ستة أرقام.|If verified, this address will receive a six-digit code.',
+  'اختر كلمة مرور خلال خمس دقائق.|Set a new password within five minutes.','إرسال رمز الاستعادة|Send recovery code',
+  'سجّل برقمك وكلمة المرور، أو اختر إنشاء حساب للتحقق برسالة SMS.|Sign in with your phone and password or create an account and verify by SMS.',
   'فتح واجهة المستعير|Open borrower view',
   'واجهة المستعير|Borrower view',
   'العودة إلى لوحة الإدارة|Back to dashboard',

@@ -39,9 +39,9 @@ class FirstOwnerTest extends TestCase
         $other = '+12025550142';
         $this->assertTrue(FirstOwner::invite($phone));
         $this->assertDatabaseCount('users', 0);
-        $this->postJson('/api/auth/request-otp', ['phone'=>$other])->assertOk();
+        $this->postJson('/api/auth/register', ['phone'=>$other,'name'=>'Patron','email'=>'patron@example.test','password'=>'test-only-password','password_confirmation'=>'test-only-password'])->assertCreated();
         $this->complete($other, 'borrower');
-        $this->postJson('/api/auth/register', ['name'=>'Library', 'phone'=>$phone, 'password'=>'test-only-password'])->assertCreated();
+        $this->postJson('/api/auth/register', ['name'=>'Library','email'=>'library@example.test','password_confirmation'=>'test-only-password', 'phone'=>$phone, 'password'=>'test-only-password'])->assertCreated();
         $this->postJson('/api/auth/verify-otp', ['phone'=>$phone,'code'=>'00000'])->assertUnprocessable();
         $this->assertFalse(User::whereRole('owner')->exists());
         $this->complete($phone, 'owner');
@@ -60,7 +60,7 @@ class FirstOwnerTest extends TestCase
         $this->assertFalse(FirstOwner::claim($phone));
         $this->assertTrue(FirstOwner::invite($phone));
         $this->travel(25)->hours();
-        $this->postJson('/api/auth/request-otp', ['phone'=>$phone])->assertOk();
+        $this->postJson('/api/auth/register', ['phone'=>$phone,'name'=>'Patron','email'=>'patron@example.test','password'=>'test-only-password','password_confirmation'=>'test-only-password'])->assertCreated();
         $this->complete($phone, 'borrower');
         $this->assertFalse(FirstOwner::invite($phone));
     }

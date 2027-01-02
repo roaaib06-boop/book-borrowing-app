@@ -80,7 +80,7 @@ class AccountController extends Controller
             $record=Cache::get($key);
             abort_unless($record && $record[0]===$email && Hash::check((string)$d['code'],$record[1]),422,'رمز التحقق غير صحيح أو منتهي الصلاحية.');
             abort_unless(Cache::pull($key)===$record,422);
-            $u->forceFill(['email'=>$email,'email_verified_at'=>now(),'google_id'=>null])->save();
+            $u->forceFill(['email'=>$email,'pending_email'=>null,'email_verified_at'=>now(),'google_id'=>null])->save();
             return ['user'=>$u];
         }
         abort_unless(config('mail.default')==='smtp' && config('mail.mailers.smtp.host'),503,'اضبط خدمة البريد أولاً.');
@@ -122,13 +122,15 @@ class AccountController extends Controller
             foreach(Book::whereIn('id',$books)->orderBy('id')->lockForUpdate()->get() as $book) Circulation::release($book);
             $u->tokens()->delete();
             DB::table('otps')->where('account_id',$u->id)->delete();
+            DB::table('library_staff')->where('user_id',$u->id)->delete();
+            DB::table('email_recoveries')->where('user_id',$u->id)->delete();
             $u->disabled_at=now();
             if ($permanent) {
                 foreach (['favorites','cart_items','notices','reading_entries','library_messages'] as $table)
                     DB::table($table)->where('user_id',$u->id)->delete();
                 // Preserve anonymized financial counts instead of cascading through the library's orders.
                 $u->orders()->update(['delivery_address'=>null,'payment_info'=>null]);
-                $u->forceFill(['phone'=>'closed-'.Str::uuid(),'email'=>null,'google_id'=>null,'address'=>null,
+                $u->forceFill(['phone'=>'closed-'.Str::uuid(),'email'=>null,'pending_email'=>null,'google_id'=>null,'address'=>null,
                     'avatar'=>null,'preferences'=>null,'password'=>Str::random(48),'name'=>'—','remember_token'=>null,
                     'phone_verified_at'=>null,'email_verified_at'=>null,'consented_at'=>null]);
             }

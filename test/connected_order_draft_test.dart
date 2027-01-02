@@ -75,7 +75,10 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await tester.enterText(find.byType(TextFormField), '0900000000');
+      await tester.ensureVisible(find.text('الدخول برمز'));
+    await tester.tap(find.text('الدخول برمز'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '0900000000');
       await tap(find.text('أرسل رمز الدخول'));
       await tester.enterText(find.byType(TextFormField).last, '12345');
       await tap(find.text('تحقّق وسجّل الدخول'));

@@ -13,11 +13,12 @@ class _AccountScreen extends StatefulWidget {
 class _AccountScreenState extends State<_AccountScreen> {
   final _form = GlobalKey<FormState>();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _name = TextEditingController();
   final _password = TextEditingController();
   final _code = TextEditingController();
   bool _registering = false;
-  bool _byPassword = false,
+  bool _byPassword = true,
       _reset = false,
       _visible = false,
       _remember = false,
@@ -73,7 +74,7 @@ class _AccountScreenState extends State<_AccountScreen> {
   @override
   void dispose() {
     _timer?.cancel();
-    for (final controller in [_phone, _name, _password, _code, _repeat]) {
+    for (final controller in [_phone, _email, _name, _password, _code, _repeat]) {
       controller.dispose();
     }
     super.dispose();
@@ -136,7 +137,7 @@ class _AccountScreenState extends State<_AccountScreen> {
           return;
         }
       } else if (_registering) {
-        await widget.api.register(_name.text.trim(), phone, _password.text);
+        await widget.api.register(_name.text.trim(), phone, _password.text, _email.text.trim(), _repeat.text);
       } else {
         await widget.api.requestCode(phone);
       }
@@ -210,6 +211,8 @@ class _AccountScreenState extends State<_AccountScreen> {
                   const SizedBox(height: 18),
                   if (_registering && !_awaitingCode) ...[
                     _field(_name, t('الاسم', 'Name')),
+                    _field(_email,t('البريد الإلكتروني','Email'),keyboard:TextInputType.emailAddress),
+                    Text(t('بعد التسجيل وثّق بريدك من مساحتي لتفعيل الاستعادة.','Verify your email in My space after signup for recovery.')),
                     CheckboxListTile(
                       value: _accepted,
                       onChanged: (v) => setState(() => _accepted = v ?? false),
@@ -325,7 +328,7 @@ class _AccountScreenState extends State<_AccountScreen> {
                               _registering = false;
                               _code.clear();
                             } else {
-                              _mode(_registering ? 'otp' : 'create');
+                              _mode(_registering ? 'password' : 'create');
                             }
                             _error = null;
                           }),
@@ -358,7 +361,18 @@ class _AccountScreenState extends State<_AccountScreen> {
                           child: Text(
                             _reset
                                 ? t('رجوع', 'Back')
-                                : t('نسيت كلمة المرور', 'Forgot password'),
+                                : t('استعادة عبر SMS', 'Reset by SMS'),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed:_busy?null:()async{
+                            final done=await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>_MailFlow(widget.api)));
+                            if(done==true&&mounted){
+                              _mode('password');
+                              setState(()=>_error=t('تم الحفظ. سجّل الدخول مجدداً.','Saved. Sign in again.'));
+                            }
+                          },
+                          child:Text(t('نسيت كلمة المرور؟','Forgot password?'),
                           ),
                         ),
                       ],
